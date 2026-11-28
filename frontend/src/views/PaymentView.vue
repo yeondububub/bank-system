@@ -172,6 +172,14 @@ const fetchingHolder = ref(false)
 const loading = ref(false)
 const errorMessage = ref('')
 const balanceAfter = ref(0)
+const idempotencyKey = ref('')
+
+const generateIdempotencyKey = (): string => {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `transfer-${crypto.randomUUID()}`
+  }
+  return `transfer-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
+}
 
 const isAccountPrimary = (acc: any) => {
   if (!acc) return false
@@ -258,12 +266,14 @@ const goToConfirmStep = async () => {
   try {
     const res = await axios.get(`/api/v1/accounts/holder/${cleanTo}`)
     recipientName.value = res.data.ownerName || '고객'
+    idempotencyKey.value = generateIdempotencyKey()
     currentStep.value = 2
   } catch (e: any) {
     if (e.response?.status === 404) {
       errorMessage.value = '입력하신 계좌번호를 찾을 수 없습니다. 다시 확인해 주세요.'
     } else {
       recipientName.value = '예금주'
+      idempotencyKey.value = generateIdempotencyKey()
       currentStep.value = 2
     }
   } finally {
@@ -273,16 +283,27 @@ const goToConfirmStep = async () => {
 
 const submitTransfer = async () => {
   if (!selectedAccount.value || !toAccountNumber.value || !amount.value) return
+  if (!idempotencyKey.value) {
+    idempotencyKey.value = generateIdempotencyKey()
+  }
 
   loading.value = true
   errorMessage.value = ''
 
   try {
-    const response = await axios.post('/api/v1/accounts/transfer', {
-      fromAccountNumber: selectedAccount.value.accountNumber,
-      toAccountNumber: toAccountNumber.value.replace(/-/g, '').trim(),
-      amount: amount.value
-    })
+    const response = await axios.post(
+      '/api/v1/accounts/transfer',
+      {
+        fromAccountNumber: selectedAccount.value.accountNumber,
+        toAccountNumber: toAccountNumber.value.replace(/-/g, '').trim(),
+        amount: amount.value
+      },
+      {
+        headers: {
+          'Idempotency-Key': idempotencyKey.value
+        }
+      }
+    )
 
     balanceAfter.value = response.data.balanceAfterFrom
     currentStep.value = 3

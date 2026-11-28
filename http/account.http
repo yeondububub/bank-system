@@ -68,6 +68,7 @@ Authorization: Bearer {{accessToken}}
 POST http://localhost:8080/api/v1/accounts/transfer
 Content-Type: application/json
 Authorization: Bearer {{accessToken}}
+Idempotency-Key: transfer-{{$uuid}}
 
 {
   "fromAccountNumber": "{{createdAccountNumber}}",
@@ -85,7 +86,8 @@ Authorization: Bearer {{accessToken}}
 ### 6-2. 동일 계좌 송금 시도 예외 테스트 (400 Bad Request)
 POST http://localhost:8080/api/v1/accounts/transfer
 Content-Type: application/json
-Authorization: Bearer {{accessToken}}
+Authorization: Bearer {{userAccessToken}}
+Idempotency-Key: transfer-same-{{$uuid}}
 
 {
   "fromAccountNumber": "{{createdAccountNumber}}",
