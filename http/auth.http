@@ -1,4 +1,14 @@
-### 1-1. 일반 유저 로그인
+### 0-1. 일반 유저 회원가입
+POST http://localhost:8080/api/v1/auth/signup
+Content-Type: application/json
+
+{
+  "name": "user",
+  "email": "user@gmail.com",
+  "password": "password"
+}
+
+### 1-1. 일반 유저 로그인 (accessToken 및 userId 전역 변수 저장)
 POST http://localhost:8080/api/v1/auth/login
 Content-Type: application/json
 
@@ -8,21 +18,32 @@ Content-Type: application/json
 }
 
 > {%
-    client.global.set("testEmail", "user-test@bank.com");
-    client.global.set("testPassword", "password123!");
-
     if (response.status === 200 && response.body.accessToken) {
+        client.global.set("accessToken", response.body.accessToken);
         client.global.set("userAccessToken", response.body.accessToken);
-        client.log("유저 로그인 성공! Role: " + response.body.user.role);
+        client.global.set("userId", String(response.body.user.id));
+        client.log("유저 로그인 성공! userId: " + response.body.user.id + ", Role: " + response.body.user.role);
     }
 %}
 
 ### 1-2. 내 정보 조회 (유저 토큰)
 GET http://localhost:8080/api/v1/auth/me
 Content-Type: application/json
-Authorization: Bearer {{userAccessToken}}
+Authorization: Bearer {{accessToken}}
 
-### 2-1. 관리자 로그인
+### 2-0. 관리자 계정 준비 참고
+# 관리자 계정이 아직 없다면 0-1과 동일하게 회원가입 후 MySQL에서 권한을 ADMIN으로 변경하세요:
+# UPDATE users SET role = 'ADMIN' WHERE email = 'admin@gmail.com';
+POST http://localhost:8080/api/v1/auth/signup
+Content-Type: application/json
+
+{
+  "name": "관리자",
+  "email": "admin@gmail.com",
+  "password": "password"
+}
+
+### 2-1. 관리자 로그인 (adminAccessToken 전역 변수 저장)
 POST http://localhost:8080/api/v1/auth/login
 Content-Type: application/json
 
@@ -32,16 +53,12 @@ Content-Type: application/json
 }
 
 > {%
-    client.global.set("adminEmail", "admin@gmail.com");
-    client.global.set("adminPassword", "password!");
-
     if (response.status === 200 && response.body.accessToken) {
         client.global.set("adminAccessToken", response.body.accessToken);
-        client.log("관리자 로그인 성공! Role: " + response.body.user.role);
+        client.global.set("adminId", String(response.body.user.id));
+        client.log("관리자 로그인 성공! adminId: " + response.body.user.id + ", Role: " + response.body.user.role);
     }
 %}
-
-
 
 ### 2-2. 내 정보 조회 (관리자 토큰)
 GET http://localhost:8080/api/v1/auth/me

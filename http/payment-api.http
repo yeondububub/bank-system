@@ -1,15 +1,62 @@
-### 0. 테스트용 계좌 생성 (구매자 ID: 1004)
-POST http://localhost:8080/api/v1/accounts?ownerId=1004
+### 0-1. 일반 유저 로그인 (accessToken / userId 세팅)
+POST http://localhost:8080/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "user@gmail.com",
+  "password": "password"
+}
+
+> {%
+    if (response.status === 200 && response.body.accessToken) {
+        client.global.set("accessToken", response.body.accessToken);
+        client.global.set("userId", String(response.body.user.id));
+        client.log("유저 로그인 완료! userId: " + response.body.user.id);
+    }
+%}
+
+### 0-2. 관리자 로그인 (계좌 승인용 adminAccessToken 세팅)
+POST http://localhost:8080/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@gmail.com",
+  "password": "password"
+}
+
+> {%
+    if (response.status === 200 && response.body.accessToken) {
+        client.global.set("adminAccessToken", response.body.accessToken);
+        client.log("관리자 로그인 완료!");
+    }
+%}
+
+### 0-3. 테스트용 계좌 생성 (로그인 유저 본인 계좌)
+POST http://localhost:8080/api/v1/accounts
 Content-Type: application/json
 Authorization: Bearer {{accessToken}}
 
+{
+  "ownerId": {{userId}}
+}
+
 > {%
+    if (response.status === 200) {
+        client.global.set("paymentAccountId", String(response.body.id));
+        client.log("테스트용 계좌 생성 완료! accountId: " + response.body.id);
+    }
+
     // 시나리오 1에서 사용할 동적 변수를 미리 생성
     var rand = Math.random().toString(36).substring(2, 10);
     client.global.set("orderId1", "ORD-" + rand);
     client.global.set("idemKey1", "idem-create-" + rand);
     client.global.set("idemApprove1", "idem-approve-" + rand);
 %}
+
+### 0-4. 관리자 - 테스트용 계좌 승인 (PENDING -> ACTIVE)
+POST http://localhost:8080/api/v1/admin/accounts/{{paymentAccountId}}/approve
+Content-Type: application/json
+Authorization: Bearer {{adminAccessToken}}
 
 ### 1-1. 결제 생성 (PENDING 상태로 저장)
 POST http://localhost:8080/api/v1/payments
@@ -19,7 +66,7 @@ Idempotency-Key: {{idemKey1}}
 
 {
   "orderId": "{{orderId1}}",
-  "buyerId": 1004,
+  "buyerId": {{userId}},
   "amount": 50000
 }
 
@@ -49,7 +96,7 @@ Idempotency-Key: {{idemKey2}}
 
 {
   "orderId": "{{orderId2}}",
-  "buyerId": 1004,
+  "buyerId": {{userId}},
   "amount": 30000
 }
 
@@ -59,7 +106,7 @@ Content-Type: application/json
 Authorization: Bearer {{accessToken}}
 Idempotency-Key: {{idemApprove2}}
 
-### 2-3. 결제 취소 및 환불 (SUCCESS -> CANCELED)
+### 2-3. 결제 취소 및 환불 (SUCCESS -> CANCELLED)
 POST http://localhost:8080/api/v1/payments/{{orderId2}}/cancel
 Content-Type: application/json
 Authorization: Bearer {{accessToken}}
@@ -75,7 +122,7 @@ Authorization: Bearer {{accessToken}}
 
 {
   "orderId": "ORD-no-header-{{$uuid}}",
-  "buyerId": 1004,
+  "buyerId": {{userId}},
   "amount": 10000
 }
 
@@ -95,7 +142,7 @@ Idempotency-Key: {{doubleIdemKey}}
 
 {
   "orderId": "{{doubleOrderId}}",
-  "buyerId": 1004,
+  "buyerId": {{userId}},
   "amount": 10000
 }
 
@@ -107,7 +154,7 @@ Idempotency-Key: {{doubleIdemKey}}
 
 {
   "orderId": "{{doubleOrderId}}",
-  "buyerId": 1004,
+  "buyerId": {{userId}},
   "amount": 10000
 }
 
@@ -127,7 +174,7 @@ Idempotency-Key: idem-err-{{$uuid}}
 
 {
   "orderId": "ORD-err-{{$uuid}}",
-  "buyerId": 1004,
+  "buyerId": {{userId}},
   "amount": 50
 }
 
@@ -139,7 +186,7 @@ Idempotency-Key: {{insufficientIdemKey}}
 
 {
   "orderId": "{{insufficientOrderId}}",
-  "buyerId": 1004,
+  "buyerId": {{userId}},
   "amount": 2000000
 }
 
