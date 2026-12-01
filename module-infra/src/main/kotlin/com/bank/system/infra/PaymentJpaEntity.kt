@@ -27,6 +27,9 @@ class PaymentJpaEntity(
     @Column(nullable = false)
     var status: PaymentStatus,
 
+    @Column(nullable = true)
+    var accountId: Long? = null,
+
     @Column(nullable = false)
     val createdAt: java.time.LocalDateTime,
 

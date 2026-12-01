@@ -45,13 +45,17 @@ class PaymentTransactionService(
 
         val beforeStatus = payment.status
 
-        val account = accountRepository.findPrimaryByOwnerId(payment.buyerId)
+        val candidateAccount = accountRepository.findPrimaryByOwnerId(payment.buyerId)
             ?: accountRepository.findAllByOwnerId(payment.buyerId).firstOrNull()
             ?: throw IllegalArgumentException("계좌 정보를 찾을 수 없습니다. (buyerId: ${payment.buyerId})")
 
-        // 잔액 차감 및 승인 대기 상태로 변경
+        val accountId = requireNotNull(candidateAccount.id) { "계좌 ID가 존재하지 않습니다." }
+        // 동일 사용자의 서로 다른 주문이 동시에 출금할 때 잔액 갱신 유실 방지를 위해 계좌 행 비관적 락 획득
+        val account = accountRepository.findByIdWithLock(accountId) ?: candidateAccount
+
+        // 잔액 차감 및 승인 대기 상태로 변경 (실제 출금된 계좌 ID 영속화)
         account.withdraw(payment.amount)
-        payment.prepareApproval()
+        payment.prepareApproval(accountId)
 
         accountRepository.save(account)
         val savedPayment = paymentRepository.save(payment)
@@ -116,9 +120,7 @@ class PaymentTransactionService(
 
         val beforeStatus = payment.status
 
-        val account = accountRepository.findPrimaryByOwnerId(payment.buyerId)
-            ?: accountRepository.findAllByOwnerId(payment.buyerId).firstOrNull()
-            ?: throw IllegalArgumentException("계좌 정보를 찾을 수 없습니다. (buyerId: ${payment.buyerId})")
+        val account = resolveAccountForRefundWithLock(payment)
 
         // 선출금 금액 입금(환불) 및 FAILED 처리
         account.deposit(payment.amount)
@@ -162,9 +164,7 @@ class PaymentTransactionService(
 
         val beforeStatus = payment.status
 
-        val account = accountRepository.findPrimaryByOwnerId(payment.buyerId)
-            ?: accountRepository.findAllByOwnerId(payment.buyerId).firstOrNull()
-            ?: throw IllegalArgumentException("계좌 정보를 찾을 수 없습니다. (buyerId: ${payment.buyerId})")
+        val account = resolveAccountForRefundWithLock(payment)
 
         // 1. 내부 DB 상태 변경 (결제 취소 상태로 변경)
         payment.cancel()
@@ -223,6 +223,24 @@ class PaymentTransactionService(
             amount = amount
         )
         return paymentRepository.save(newPayment)
+    }
+
+    private fun resolveAccountForRefundWithLock(payment: Payment): com.bank.system.domain.Account {
+        val withdrawnAccountId = payment.accountId
+        if (withdrawnAccountId != null) {
+            return accountRepository.findByIdWithLock(withdrawnAccountId)
+                ?: throw IllegalArgumentException("출금 계좌 정보를 찾을 수 없습니다. (accountId: $withdrawnAccountId)")
+        }
+
+        val fallbackAccount = accountRepository.findPrimaryByOwnerId(payment.buyerId)
+            ?: accountRepository.findAllByOwnerId(payment.buyerId).firstOrNull()
+            ?: throw IllegalArgumentException("계좌 정보를 찾을 수 없습니다. (buyerId: ${payment.buyerId})")
+        val fallbackId = fallbackAccount.id
+        return if (fallbackId != null) {
+            accountRepository.findByIdWithLock(fallbackId) ?: fallbackAccount
+        } else {
+            fallbackAccount
+        }
     }
 
     private fun validatePaymentOwnership(buyerId: Long, requesterId: Long?, isAdmin: Boolean) {

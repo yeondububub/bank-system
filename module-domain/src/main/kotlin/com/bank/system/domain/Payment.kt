@@ -8,6 +8,7 @@ class Payment(
     val buyerId: Long,
     val amount: Long,
     var status: PaymentStatus = PaymentStatus.PENDING,
+    var accountId: Long? = null,
     val createdAt: LocalDateTime = LocalDateTime.now(),
     var updatedAt: LocalDateTime = LocalDateTime.now()
 ) {
@@ -15,9 +16,12 @@ class Payment(
         require(amount > 0) { "결재 금액은 0보다 커야 합니다. (요청 금액: $amount)" }
     }
 
-    fun prepareApproval() {
+    fun prepareApproval(accountId: Long? = null) {
         check(this.status == PaymentStatus.PENDING) {
             "대기(PENDING) 상태의 결제만 승인 준비를 할 수 있습니다. (현재 상태: $status)"
+        }
+        if (accountId != null) {
+            this.accountId = accountId
         }
         this.status = PaymentStatus.APPROVING
         this.updatedAt = LocalDateTime.now()

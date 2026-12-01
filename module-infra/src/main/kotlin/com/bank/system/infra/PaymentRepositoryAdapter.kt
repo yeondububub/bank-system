@@ -17,6 +17,7 @@ class PaymentRepositoryAdapter(
             buyerId = payment.buyerId,
             amount = payment.amount,
             status = payment.status,
+            accountId = payment.accountId,
             createdAt = payment.createdAt,
             updatedAt = payment.updatedAt
         )
@@ -52,6 +53,7 @@ class PaymentRepositoryAdapter(
             buyerId = entity.buyerId,
             amount = entity.amount,
             status = entity.status,
+            accountId = entity.accountId,
             createdAt = entity.createdAt,
             updatedAt = entity.updatedAt
         )
