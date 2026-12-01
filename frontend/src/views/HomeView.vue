@@ -243,7 +243,7 @@ const goToTransfer = (acc: any) => {
     return
   }
   router.push({
-    path: '/payment',
+    path: '/transfer',
     query: { from: acc.accountNumber }
   })
 }

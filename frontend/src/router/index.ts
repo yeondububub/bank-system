@@ -29,9 +29,9 @@ const router = createRouter({
       meta: { requiresAdmin: true }
     },
     {
-      path: '/payment',
-      name: 'payment',
-      component: () => import('../views/PaymentView.vue')
+      path: '/transfer',
+      name: 'transfer',
+      component: () => import('../views/TransferView.vue')
     },
     {
       path: '/history',
