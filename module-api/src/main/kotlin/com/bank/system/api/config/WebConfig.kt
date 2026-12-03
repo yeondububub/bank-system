@@ -1,5 +1,8 @@
 package com.bank.system.api.config
 
+import com.bank.system.api.security.AdminAuthorizationInterceptor
+import com.bank.system.api.security.LoginUserArgumentResolver
+import com.bank.system.api.security.UserAuthenticationInterceptor
 import org.springframework.context.annotation.Configuration
 import org.springframework.web.method.support.HandlerMethodArgumentResolver
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry

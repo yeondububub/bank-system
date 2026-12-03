@@ -1,4 +1,4 @@
-package com.bank.system.api.config
+package com.bank.system.api.security
 
 import com.bank.system.domain.UserRole
 import org.junit.jupiter.api.Assertions.assertEquals

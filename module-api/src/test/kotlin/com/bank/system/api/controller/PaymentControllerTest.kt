@@ -1,7 +1,7 @@
 package com.bank.system.api.controller
 
 import com.bank.system.api.application.PaymentFacade
-import com.bank.system.api.config.JwtTokenProvider
+import com.bank.system.api.security.JwtTokenProvider
 import com.bank.system.api.dto.PaymentRequest
 import com.bank.system.common.exception.BusinessException
 import com.bank.system.common.exception.ErrorCode

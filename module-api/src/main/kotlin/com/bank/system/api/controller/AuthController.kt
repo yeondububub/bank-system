@@ -1,8 +1,8 @@
 package com.bank.system.api.controller
 
 import com.bank.system.api.application.AuthFacade
-import com.bank.system.api.config.AuthenticatedUser
-import com.bank.system.api.config.LoginUser
+import com.bank.system.api.security.AuthenticatedUser
+import com.bank.system.api.security.LoginUser
 import com.bank.system.api.dto.LoginRequest
 import com.bank.system.api.dto.SignUpRequest
 import com.bank.system.api.dto.TokenResponse

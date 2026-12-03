@@ -1,4 +1,4 @@
-package com.bank.system.api.config
+package com.bank.system.api.security
 
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder
 import org.springframework.stereotype.Component

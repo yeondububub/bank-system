@@ -1,6 +1,6 @@
 package com.bank.system.api.controller
 
-import com.bank.system.api.config.AuthenticatedUser
+import com.bank.system.api.security.AuthenticatedUser
 import com.bank.system.api.dto.CreateAccountRequest
 import com.bank.system.api.dto.TransferRequest
 import com.bank.system.common.exception.BusinessException

@@ -1,7 +1,7 @@
 package com.bank.system.api.application
 
-import com.bank.system.api.config.JwtTokenProvider
-import com.bank.system.api.config.PasswordEncoder
+import com.bank.system.api.security.JwtTokenProvider
+import com.bank.system.api.security.PasswordEncoder
 import com.bank.system.api.dto.LoginRequest
 import com.bank.system.api.dto.SignUpRequest
 import com.bank.system.common.util.SnowflakeIdGenerator

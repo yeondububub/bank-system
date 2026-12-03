@@ -1,4 +1,4 @@
-package com.bank.system.api.common
+package com.bank.system.api.aop
 
 import com.bank.system.common.DistributedLock
 import com.bank.system.common.exception.LockAcquisitionException
