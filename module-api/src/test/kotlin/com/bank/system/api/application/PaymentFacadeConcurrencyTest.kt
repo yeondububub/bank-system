@@ -2,10 +2,10 @@ package com.bank.system.api.application
 
 import com.bank.system.domain.AccountStatus
 import com.bank.system.domain.PaymentStatus
-import com.bank.system.infra.AccountJpaEntity
-import com.bank.system.infra.AccountJpaRepository
-import com.bank.system.infra.PaymentHistoryJpaRepository
-import com.bank.system.infra.PaymentJpaRepository
+import com.bank.system.infra.account.AccountJpaEntity
+import com.bank.system.infra.account.AccountJpaRepository
+import com.bank.system.infra.payment.PaymentHistoryJpaRepository
+import com.bank.system.infra.payment.PaymentJpaRepository
 import org.assertj.core.api.Assertions.*
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.DisplayName

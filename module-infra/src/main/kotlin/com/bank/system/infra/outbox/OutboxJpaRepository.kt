@@ -1,4 +1,4 @@
-package com.bank.system.infra
+package com.bank.system.infra.outbox
 
 import com.bank.system.domain.OutboxMessageStatus
 import org.springframework.data.domain.Pageable

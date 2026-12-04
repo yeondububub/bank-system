@@ -4,11 +4,11 @@ import com.bank.system.domain.AccountStatus
 import com.bank.system.domain.PaymentStatus
 import com.bank.system.domain.PgPort
 import com.bank.system.domain.exception.PgApprovalException
-import com.bank.system.infra.AccountJpaEntity
-import com.bank.system.infra.AccountJpaRepository
-import com.bank.system.infra.OutboxJpaRepository
-import com.bank.system.infra.PaymentHistoryJpaRepository
-import com.bank.system.infra.PaymentJpaRepository
+import com.bank.system.infra.account.AccountJpaEntity
+import com.bank.system.infra.account.AccountJpaRepository
+import com.bank.system.infra.outbox.OutboxJpaRepository
+import com.bank.system.infra.payment.PaymentHistoryJpaRepository
+import com.bank.system.infra.payment.PaymentJpaRepository
 import com.ninjasquad.springmockk.MockkBean
 import io.mockk.every
 import org.assertj.core.api.Assertions.assertThat

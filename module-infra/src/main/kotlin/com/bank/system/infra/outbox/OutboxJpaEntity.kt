@@ -1,4 +1,4 @@
-package com.bank.system.infra
+package com.bank.system.infra.outbox
 
 import com.bank.system.domain.OutboxMessage
 import com.bank.system.domain.OutboxMessageStatus

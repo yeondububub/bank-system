@@ -1,4 +1,4 @@
-package com.bank.system.infra
+package com.bank.system.infra.account
 
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable

@@ -1,4 +1,4 @@
-package com.bank.system.infra
+package com.bank.system.infra.user
 
 import com.bank.system.domain.User
 import com.bank.system.domain.UserRepository

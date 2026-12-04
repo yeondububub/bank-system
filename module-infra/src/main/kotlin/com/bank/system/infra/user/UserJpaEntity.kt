@@ -1,4 +1,4 @@
-package com.bank.system.infra
+package com.bank.system.infra.user
 
 import com.bank.system.domain.UserRole
 import jakarta.persistence.Column

@@ -1,4 +1,4 @@
-package com.bank.system.infra
+package com.bank.system.infra.payment
 
 import com.bank.system.domain.PaymentStatus
 import jakarta.persistence.Entity

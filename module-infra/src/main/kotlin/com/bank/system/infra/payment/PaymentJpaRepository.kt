@@ -1,4 +1,4 @@
-package com.bank.system.infra
+package com.bank.system.infra.payment
 
 import jakarta.persistence.LockModeType
 import org.springframework.data.jpa.repository.JpaRepository
