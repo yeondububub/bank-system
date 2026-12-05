@@ -1,4 +1,4 @@
-package com.bank.system.domain
+package com.bank.system.domain.payment
 
 interface PgPort {
     fun pay(orderId: String, amount: Long): Boolean

@@ -1,7 +1,7 @@
 package com.bank.system.api.config
 
-import com.bank.system.domain.UserRepository
-import com.bank.system.domain.UserService
+import com.bank.system.domain.user.UserRepository
+import com.bank.system.domain.user.UserService
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 

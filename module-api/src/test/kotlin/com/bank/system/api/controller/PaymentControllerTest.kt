@@ -5,9 +5,9 @@ import com.bank.system.api.security.JwtTokenProvider
 import com.bank.system.api.dto.PaymentRequest
 import com.bank.system.common.exception.BusinessException
 import com.bank.system.common.exception.ErrorCode
-import com.bank.system.domain.Payment
-import com.bank.system.domain.PaymentStatus
-import com.bank.system.domain.UserRole
+import com.bank.system.domain.payment.Payment
+import com.bank.system.domain.payment.PaymentStatus
+import com.bank.system.domain.user.UserRole
 import com.bank.system.domain.exception.PaymentNotFoundException
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.ninjasquad.springmockk.MockkBean

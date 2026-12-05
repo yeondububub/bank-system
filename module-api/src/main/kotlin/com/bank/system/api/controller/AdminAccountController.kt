@@ -1,7 +1,7 @@
 package com.bank.system.api.controller
 
 import com.bank.system.api.dto.AccountResponse
-import com.bank.system.domain.AccountService
+import com.bank.system.domain.account.AccountService
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable

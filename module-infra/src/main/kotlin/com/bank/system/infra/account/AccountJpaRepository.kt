@@ -1,6 +1,6 @@
 package com.bank.system.infra.account
 
-import com.bank.system.domain.AccountStatus
+import com.bank.system.domain.account.AccountStatus
 import jakarta.persistence.LockModeType
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Lock

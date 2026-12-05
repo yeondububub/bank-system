@@ -13,5 +13,5 @@ interface PaymentJpaRepository : JpaRepository<PaymentJpaEntity, Long> {
     @Query("SELECT p FROM PaymentJpaEntity p WHERE p.orderId = :orderId")
     fun findByOrderIdWithLock(@Param("orderId") orderId: String): PaymentJpaEntity?
 
-    fun findByStatus(status: com.bank.system.domain.PaymentStatus): List<PaymentJpaEntity>
+    fun findByStatus(status: com.bank.system.domain.payment.PaymentStatus): List<PaymentJpaEntity>
 }

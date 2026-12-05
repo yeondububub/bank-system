@@ -1,7 +1,7 @@
 package com.bank.system.api.dto
 
-import com.bank.system.domain.User
-import com.bank.system.domain.UserRole
+import com.bank.system.domain.user.User
+import com.bank.system.domain.user.UserRole
 import com.fasterxml.jackson.databind.annotation.JsonSerialize
 import com.fasterxml.jackson.databind.ser.std.ToStringSerializer
 import jakarta.validation.constraints.Email

@@ -1,4 +1,4 @@
-package com.bank.system.domain
+package com.bank.system.domain.payment
 
 import com.bank.system.domain.exception.PaymentNotFoundException
 import com.bank.system.domain.exception.PgApprovalException

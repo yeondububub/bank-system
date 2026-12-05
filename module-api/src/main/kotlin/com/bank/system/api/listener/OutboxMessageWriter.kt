@@ -1,7 +1,7 @@
 package com.bank.system.api.listener
 
-import com.bank.system.domain.OutboxMessage
-import com.bank.system.domain.OutboxRepository
+import com.bank.system.domain.outbox.OutboxMessage
+import com.bank.system.domain.outbox.OutboxRepository
 import com.bank.system.domain.event.PaymentCanceledEvent
 import com.bank.system.domain.event.PaymentCompletedEvent
 import com.fasterxml.jackson.databind.ObjectMapper

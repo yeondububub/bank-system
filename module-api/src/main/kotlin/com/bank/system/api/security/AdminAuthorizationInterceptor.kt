@@ -2,7 +2,7 @@ package com.bank.system.api.security
 
 import com.bank.system.common.exception.BusinessException
 import com.bank.system.common.exception.ErrorCode
-import com.bank.system.domain.UserRole
+import com.bank.system.domain.user.UserRole
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
 import org.springframework.stereotype.Component

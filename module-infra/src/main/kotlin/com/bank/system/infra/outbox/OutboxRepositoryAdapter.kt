@@ -1,9 +1,9 @@
 package com.bank.system.infra.outbox
 
 import com.bank.system.common.util.SnowflakeIdGenerator
-import com.bank.system.domain.OutboxMessage
-import com.bank.system.domain.OutboxMessageStatus
-import com.bank.system.domain.OutboxRepository
+import com.bank.system.domain.outbox.OutboxMessage
+import com.bank.system.domain.outbox.OutboxMessageStatus
+import com.bank.system.domain.outbox.OutboxRepository
 import org.springframework.data.domain.PageRequest
 import org.springframework.stereotype.Repository
 

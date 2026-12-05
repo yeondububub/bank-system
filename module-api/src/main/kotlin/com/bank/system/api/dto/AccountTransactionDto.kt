@@ -1,7 +1,7 @@
 package com.bank.system.api.dto
 
-import com.bank.system.domain.AccountTransaction
-import com.bank.system.domain.TransactionType
+import com.bank.system.domain.account.AccountTransaction
+import com.bank.system.domain.account.TransactionType
 import com.fasterxml.jackson.databind.annotation.JsonSerialize
 import com.fasterxml.jackson.databind.ser.std.ToStringSerializer
 import java.time.format.DateTimeFormatter

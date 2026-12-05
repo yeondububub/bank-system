@@ -1,6 +1,6 @@
 package com.bank.system.infra.outbox
 
-import com.bank.system.domain.OutboxMessageStatus
+import com.bank.system.domain.outbox.OutboxMessageStatus
 import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.JpaRepository
 

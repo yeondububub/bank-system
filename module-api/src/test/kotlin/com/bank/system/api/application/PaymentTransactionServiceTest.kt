@@ -1,16 +1,16 @@
 package com.bank.system.api.application
 
 import com.bank.system.common.util.SnowflakeIdGenerator
-import com.bank.system.domain.Account
-import com.bank.system.domain.AccountRepository
-import com.bank.system.domain.AccountStatus
-import com.bank.system.domain.AccountTransactionRepository
-import com.bank.system.domain.Payment
-import com.bank.system.domain.PaymentHistoryRepository
-import com.bank.system.domain.PaymentRepository
-import com.bank.system.domain.PaymentService
-import com.bank.system.domain.PaymentStatus
-import com.bank.system.domain.PgPort
+import com.bank.system.domain.account.Account
+import com.bank.system.domain.account.AccountRepository
+import com.bank.system.domain.account.AccountStatus
+import com.bank.system.domain.account.AccountTransactionRepository
+import com.bank.system.domain.payment.Payment
+import com.bank.system.domain.payment.PaymentHistoryRepository
+import com.bank.system.domain.payment.PaymentRepository
+import com.bank.system.domain.payment.PaymentService
+import com.bank.system.domain.payment.PaymentStatus
+import com.bank.system.domain.payment.PgPort
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify

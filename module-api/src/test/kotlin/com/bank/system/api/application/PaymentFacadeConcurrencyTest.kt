@@ -1,7 +1,7 @@
 package com.bank.system.api.application
 
-import com.bank.system.domain.AccountStatus
-import com.bank.system.domain.PaymentStatus
+import com.bank.system.domain.account.AccountStatus
+import com.bank.system.domain.payment.PaymentStatus
 import com.bank.system.infra.account.AccountJpaEntity
 import com.bank.system.infra.account.AccountJpaRepository
 import com.bank.system.infra.payment.PaymentHistoryJpaRepository
@@ -16,7 +16,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 
-import com.bank.system.domain.PgPort
+import com.bank.system.domain.payment.PgPort
 import com.ninjasquad.springmockk.MockkBean
 import io.mockk.every
 

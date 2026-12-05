@@ -3,19 +3,19 @@ package com.bank.system.api.application
 import com.bank.system.common.exception.BusinessException
 import com.bank.system.common.exception.ErrorCode
 import com.bank.system.common.util.SnowflakeIdGenerator
-import com.bank.system.domain.AccountRepository
-import com.bank.system.domain.Payment
-import com.bank.system.domain.PaymentHistory
-import com.bank.system.domain.PaymentHistoryRepository
-import com.bank.system.domain.PaymentRepository
-import com.bank.system.domain.PaymentService
-import com.bank.system.domain.PgPort
+import com.bank.system.domain.account.AccountRepository
+import com.bank.system.domain.payment.Payment
+import com.bank.system.domain.payment.PaymentHistory
+import com.bank.system.domain.payment.PaymentHistoryRepository
+import com.bank.system.domain.payment.PaymentRepository
+import com.bank.system.domain.payment.PaymentService
+import com.bank.system.domain.payment.PgPort
 import com.bank.system.domain.event.PaymentCompletedEvent
 import com.bank.system.domain.event.PaymentCanceledEvent
 import com.bank.system.domain.exception.PaymentNotFoundException
-import com.bank.system.domain.AccountTransaction
-import com.bank.system.domain.AccountTransactionRepository
-import com.bank.system.domain.TransactionType
+import com.bank.system.domain.account.AccountTransaction
+import com.bank.system.domain.account.AccountTransactionRepository
+import com.bank.system.domain.account.TransactionType
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -225,7 +225,7 @@ class PaymentTransactionService(
         return paymentRepository.save(newPayment)
     }
 
-    private fun resolveAccountForRefundWithLock(payment: Payment): com.bank.system.domain.Account {
+    private fun resolveAccountForRefundWithLock(payment: Payment): com.bank.system.domain.account.Account {
         val withdrawnAccountId = payment.accountId
         if (withdrawnAccountId != null) {
             return accountRepository.findByIdWithLock(withdrawnAccountId)

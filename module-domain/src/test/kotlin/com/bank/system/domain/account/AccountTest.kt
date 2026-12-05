@@ -1,4 +1,4 @@
-package com.bank.system.domain
+package com.bank.system.domain.account
 
 import com.bank.system.domain.exception.UnapprovedAccountException
 import org.junit.jupiter.api.Assertions.assertEquals

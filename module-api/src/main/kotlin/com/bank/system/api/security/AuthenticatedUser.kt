@@ -1,6 +1,6 @@
 package com.bank.system.api.security
 
-import com.bank.system.domain.UserRole
+import com.bank.system.domain.user.UserRole
 
 @Target(AnnotationTarget.VALUE_PARAMETER)
 @Retention(AnnotationRetention.RUNTIME)

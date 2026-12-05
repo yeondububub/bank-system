@@ -1,4 +1,4 @@
-package com.bank.system.domain
+package com.bank.system.domain.account
 
 interface AccountRepository {
     fun save(account: Account): Account

@@ -1,7 +1,7 @@
 package com.bank.system.infra.user
 
-import com.bank.system.domain.User
-import com.bank.system.domain.UserRepository
+import com.bank.system.domain.user.User
+import com.bank.system.domain.user.UserRepository
 import org.springframework.stereotype.Repository
 
 @Repository

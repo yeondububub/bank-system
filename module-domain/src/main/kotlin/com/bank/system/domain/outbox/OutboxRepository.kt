@@ -1,4 +1,4 @@
-package com.bank.system.domain
+package com.bank.system.domain.outbox
 
 interface OutboxRepository {
     fun save(message: OutboxMessage): OutboxMessage

@@ -1,4 +1,4 @@
-package com.bank.system.domain
+package com.bank.system.domain.payment
 
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test

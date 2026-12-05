@@ -1,6 +1,6 @@
 package com.bank.system.api.security
 
-import com.bank.system.domain.UserRole
+import com.bank.system.domain.user.UserRole
 import com.fasterxml.jackson.databind.ObjectMapper
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Component

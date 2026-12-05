@@ -1,8 +1,8 @@
 package com.bank.system.api.controller
 
-import com.bank.system.domain.Account
-import com.bank.system.domain.AccountService
-import com.bank.system.domain.AccountStatus
+import com.bank.system.domain.account.Account
+import com.bank.system.domain.account.AccountService
+import com.bank.system.domain.account.AccountStatus
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals

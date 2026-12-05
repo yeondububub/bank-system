@@ -2,7 +2,7 @@ package com.bank.system.api.security
 
 import com.bank.system.common.exception.BusinessException
 import com.bank.system.common.exception.ErrorCode
-import com.bank.system.domain.UserRole
+import com.bank.system.domain.user.UserRole
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot

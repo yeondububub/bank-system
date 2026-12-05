@@ -1,9 +1,9 @@
 package com.bank.system.infra.account
 
 import com.bank.system.common.util.SnowflakeIdGenerator
-import com.bank.system.domain.AccountTransaction
-import com.bank.system.domain.AccountTransactionRepository
-import com.bank.system.domain.PageResult
+import com.bank.system.domain.account.AccountTransaction
+import com.bank.system.domain.account.AccountTransactionRepository
+import com.bank.system.domain.account.PageResult
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Sort
 import org.springframework.stereotype.Repository

@@ -1,6 +1,6 @@
 package com.bank.system.infra.payment
 
-import com.bank.system.domain.PaymentStatus
+import com.bank.system.domain.payment.PaymentStatus
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.EnumType

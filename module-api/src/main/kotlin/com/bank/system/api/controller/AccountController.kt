@@ -14,10 +14,10 @@ import com.bank.system.common.exception.BusinessException
 import com.bank.system.common.exception.ErrorCode
 import com.bank.system.common.util.AccountNumberGenerator
 import com.bank.system.common.util.SnowflakeIdGenerator
-import com.bank.system.domain.Account
-import com.bank.system.domain.AccountRepository
-import com.bank.system.domain.AccountTransactionRepository
-import com.bank.system.domain.UserService
+import com.bank.system.domain.account.Account
+import com.bank.system.domain.account.AccountRepository
+import com.bank.system.domain.account.AccountTransactionRepository
+import com.bank.system.domain.user.UserService
 import jakarta.validation.Valid
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.http.ResponseEntity

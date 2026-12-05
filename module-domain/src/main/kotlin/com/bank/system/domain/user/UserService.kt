@@ -1,4 +1,4 @@
-package com.bank.system.domain
+package com.bank.system.domain.user
 
 import com.bank.system.domain.exception.DuplicateEmailException
 

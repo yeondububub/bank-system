@@ -1,7 +1,7 @@
 package com.bank.system.api.scheduler
 
 import com.bank.system.api.listener.PaymentNotificationListener
-import com.bank.system.domain.OutboxRepository
+import com.bank.system.domain.outbox.OutboxRepository
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
 import org.slf4j.LoggerFactory

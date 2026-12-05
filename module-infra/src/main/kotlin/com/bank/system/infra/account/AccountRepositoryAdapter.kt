@@ -1,8 +1,8 @@
 package com.bank.system.infra.account
 
-import com.bank.system.domain.Account
-import com.bank.system.domain.AccountRepository
-import com.bank.system.domain.AccountStatus
+import com.bank.system.domain.account.Account
+import com.bank.system.domain.account.AccountRepository
+import com.bank.system.domain.account.AccountStatus
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Repository
 

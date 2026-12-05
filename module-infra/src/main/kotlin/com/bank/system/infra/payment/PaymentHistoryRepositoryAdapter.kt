@@ -1,8 +1,8 @@
 package com.bank.system.infra.payment
 
 import com.bank.system.common.util.SnowflakeIdGenerator
-import com.bank.system.domain.PaymentHistory
-import com.bank.system.domain.PaymentHistoryRepository
+import com.bank.system.domain.payment.PaymentHistory
+import com.bank.system.domain.payment.PaymentHistoryRepository
 import org.springframework.stereotype.Repository
 
 @Repository

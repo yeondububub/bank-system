@@ -1,7 +1,7 @@
 package com.bank.system.infra.outbox
 
-import com.bank.system.domain.OutboxMessage
-import com.bank.system.domain.OutboxMessageStatus
+import com.bank.system.domain.outbox.OutboxMessage
+import com.bank.system.domain.outbox.OutboxMessageStatus
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.EnumType

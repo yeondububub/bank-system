@@ -2,7 +2,7 @@ package com.bank.system.api.controller
 
 import com.bank.system.api.dto.AccountTransactionResponse
 import com.bank.system.api.dto.TransactionPageResponse
-import com.bank.system.domain.AccountTransactionRepository
+import com.bank.system.domain.account.AccountTransactionRepository
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RequestMapping

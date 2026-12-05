@@ -1,10 +1,10 @@
 package com.bank.system.api.scheduler
 
 import com.bank.system.api.application.PaymentFacade
-import com.bank.system.domain.PaymentRepository
-import com.bank.system.domain.PaymentStatus
-import com.bank.system.domain.PgPort
-import com.bank.system.domain.PgTransactionStatus
+import com.bank.system.domain.payment.PaymentRepository
+import com.bank.system.domain.payment.PaymentStatus
+import com.bank.system.domain.payment.PgPort
+import com.bank.system.domain.payment.PgTransactionStatus
 import org.slf4j.LoggerFactory
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component

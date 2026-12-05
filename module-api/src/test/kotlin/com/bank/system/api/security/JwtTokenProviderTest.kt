@@ -1,6 +1,6 @@
 package com.bank.system.api.security
 
-import com.bank.system.domain.UserRole
+import com.bank.system.domain.user.UserRole
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals

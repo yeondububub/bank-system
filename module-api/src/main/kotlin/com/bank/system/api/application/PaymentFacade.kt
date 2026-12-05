@@ -1,8 +1,8 @@
 package com.bank.system.api.application
 
 import com.bank.system.common.DistributedLock
-import com.bank.system.domain.Payment
-import com.bank.system.domain.PgPort
+import com.bank.system.domain.payment.Payment
+import com.bank.system.domain.payment.PgPort
 import com.bank.system.domain.exception.PgApprovalException
 import org.springframework.stereotype.Service
 

@@ -1,6 +1,6 @@
 package com.bank.system.infra.account
 
-import com.bank.system.domain.AccountStatus
+import com.bank.system.domain.account.AccountStatus
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.EnumType

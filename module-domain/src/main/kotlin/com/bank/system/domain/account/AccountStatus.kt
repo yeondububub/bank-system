@@ -1,4 +1,4 @@
-package com.bank.system.domain
+package com.bank.system.domain.account
 
 enum class AccountStatus {
     PENDING,    // 계좌 개설 신청 완료 (관리자 승인 대기 중)

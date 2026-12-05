@@ -1,7 +1,7 @@
 package com.bank.system.infra.payment
 
-import com.bank.system.domain.Payment
-import com.bank.system.domain.PaymentRepository
+import com.bank.system.domain.payment.Payment
+import com.bank.system.domain.payment.PaymentRepository
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Repository
 
@@ -42,7 +42,7 @@ class PaymentRepositoryAdapter(
         return toDomain(entity)
     }
 
-    override fun findByStatus(status: com.bank.system.domain.PaymentStatus): List<Payment> {
+    override fun findByStatus(status: com.bank.system.domain.payment.PaymentStatus): List<Payment> {
         return jpaRepository.findByStatus(status).map { toDomain(it) }
     }
 

@@ -1,7 +1,7 @@
 package com.bank.system.api.scheduler
 
 import com.bank.system.api.application.PaymentFacade
-import com.bank.system.domain.*
+import com.bank.system.domain.payment.*
 import io.mockk.*
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test

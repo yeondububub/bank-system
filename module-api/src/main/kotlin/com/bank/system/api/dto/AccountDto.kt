@@ -1,7 +1,7 @@
 package com.bank.system.api.dto
 
-import com.bank.system.domain.Account
-import com.bank.system.domain.AccountStatus
+import com.bank.system.domain.account.Account
+import com.bank.system.domain.account.AccountStatus
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.fasterxml.jackson.databind.annotation.JsonSerialize
 import com.fasterxml.jackson.databind.ser.std.ToStringSerializer

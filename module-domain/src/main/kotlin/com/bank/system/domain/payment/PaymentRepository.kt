@@ -1,4 +1,4 @@
-package com.bank.system.domain
+package com.bank.system.domain.payment
 
 interface PaymentRepository {
     fun save(payment: Payment): Payment

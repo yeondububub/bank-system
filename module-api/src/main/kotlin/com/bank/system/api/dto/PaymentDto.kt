@@ -1,7 +1,7 @@
 package com.bank.system.api.dto
 
-import com.bank.system.domain.Payment
-import com.bank.system.domain.PaymentStatus
+import com.bank.system.domain.payment.Payment
+import com.bank.system.domain.payment.PaymentStatus
 import com.fasterxml.jackson.databind.annotation.JsonSerialize
 import com.fasterxml.jackson.databind.ser.std.ToStringSerializer
 import jakarta.validation.constraints.Min

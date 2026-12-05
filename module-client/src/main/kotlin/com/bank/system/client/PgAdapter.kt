@@ -1,6 +1,6 @@
 package com.bank.system.client
 
-import com.bank.system.domain.PgPort
+import com.bank.system.domain.payment.PgPort
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker
 import org.springframework.stereotype.Component
 
@@ -42,22 +42,22 @@ class PgAdapter(
         return false
     }
 
-    override fun queryStatus(orderId: String): com.bank.system.domain.PgStatusResponse {
+    override fun queryStatus(orderId: String): com.bank.system.domain.payment.PgStatusResponse {
         return try {
             val response = pgFeignClient.queryPayment(orderId)
             if (!response.exists) {
-                com.bank.system.domain.PgStatusResponse(
-                    status = com.bank.system.domain.PgTransactionStatus.NOT_FOUND,
+                com.bank.system.domain.payment.PgStatusResponse(
+                    status = com.bank.system.domain.payment.PgTransactionStatus.NOT_FOUND,
                     transactionId = null
                 )
             } else if (response.status == "SUCCESS") {
-                com.bank.system.domain.PgStatusResponse(
-                    status = com.bank.system.domain.PgTransactionStatus.SUCCESS,
+                com.bank.system.domain.payment.PgStatusResponse(
+                    status = com.bank.system.domain.payment.PgTransactionStatus.SUCCESS,
                     transactionId = response.transactionId
                 )
             } else {
-                com.bank.system.domain.PgStatusResponse(
-                    status = com.bank.system.domain.PgTransactionStatus.FAILED,
+                com.bank.system.domain.payment.PgStatusResponse(
+                    status = com.bank.system.domain.payment.PgTransactionStatus.FAILED,
                     transactionId = response.transactionId
                 )
             }

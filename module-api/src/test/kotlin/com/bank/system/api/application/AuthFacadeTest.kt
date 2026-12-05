@@ -5,9 +5,9 @@ import com.bank.system.api.security.PasswordEncoder
 import com.bank.system.api.dto.LoginRequest
 import com.bank.system.api.dto.SignUpRequest
 import com.bank.system.common.util.SnowflakeIdGenerator
-import com.bank.system.domain.User
-import com.bank.system.domain.UserRole
-import com.bank.system.domain.UserService
+import com.bank.system.domain.user.User
+import com.bank.system.domain.user.UserRole
+import com.bank.system.domain.user.UserService
 import com.bank.system.domain.exception.InvalidPasswordException
 import io.mockk.every
 import io.mockk.mockk

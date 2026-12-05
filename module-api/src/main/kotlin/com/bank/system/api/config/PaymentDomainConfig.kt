@@ -1,8 +1,8 @@
 package com.bank.system.api.config
 
-import com.bank.system.domain.PaymentRepository
-import com.bank.system.domain.PaymentService
-import com.bank.system.domain.PgPort
+import com.bank.system.domain.payment.PaymentRepository
+import com.bank.system.domain.payment.PaymentService
+import com.bank.system.domain.payment.PgPort
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 
