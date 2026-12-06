@@ -6,10 +6,16 @@ import jakarta.persistence.Entity
 import jakarta.persistence.EnumType
 import jakarta.persistence.Enumerated
 import jakarta.persistence.Id
+import jakarta.persistence.Index
 import jakarta.persistence.Table
 
 @Entity
-@Table(name = "payments")
+@Table(
+    name = "payments",
+    indexes = [
+        Index(name = "idx_payments_status_updated_at", columnList = "status, updated_at")
+    ]
+)
 class PaymentJpaEntity(
     @Id
     val id: Long,

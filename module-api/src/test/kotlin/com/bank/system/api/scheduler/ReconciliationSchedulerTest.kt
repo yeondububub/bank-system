@@ -33,12 +33,15 @@ class ReconciliationSchedulerTest {
             updatedAt = LocalDateTime.now().minusSeconds(15)
         )
 
-        every { paymentRepository.findByStatus(PaymentStatus.APPROVING) } returns listOf(stuckPayment)
+        every {
+            paymentRepository.findByStatusAndUpdatedAtBefore(PaymentStatus.APPROVING, any())
+        } returns listOf(stuckPayment)
         every { pgPort.queryStatus(orderId) } returns PgStatusResponse(PgTransactionStatus.SUCCESS, "TX-123")
         every { paymentFacade.completeApproval(orderId) } returns stuckPayment
 
         reconciliationScheduler.reconcilePayments()
 
+        verify(exactly = 1) { paymentRepository.findByStatusAndUpdatedAtBefore(PaymentStatus.APPROVING, any()) }
         verify(exactly = 1) { pgPort.queryStatus(orderId) }
         verify(exactly = 1) { paymentFacade.completeApproval(orderId) }
         verify(exactly = 0) { paymentFacade.failApproval(any()) }
@@ -58,35 +61,30 @@ class ReconciliationSchedulerTest {
             updatedAt = LocalDateTime.now().minusSeconds(15)
         )
 
-        every { paymentRepository.findByStatus(PaymentStatus.APPROVING) } returns listOf(stuckPayment)
+        every {
+            paymentRepository.findByStatusAndUpdatedAtBefore(PaymentStatus.APPROVING, any())
+        } returns listOf(stuckPayment)
         every { pgPort.queryStatus(orderId) } returns PgStatusResponse(PgTransactionStatus.FAILED, null)
         every { paymentFacade.failApproval(orderId) } returns stuckPayment
 
         reconciliationScheduler.reconcilePayments()
 
+        verify(exactly = 1) { paymentRepository.findByStatusAndUpdatedAtBefore(PaymentStatus.APPROVING, any()) }
         verify(exactly = 1) { pgPort.queryStatus(orderId) }
         verify(exactly = 1) { paymentFacade.failApproval(orderId) }
         verify(exactly = 0) { paymentFacade.completeApproval(any()) }
     }
 
     @Test
-    @DisplayName("APPROVING 상태이지만 updatedAt이 10초를 경과하지 않은 결제는 대사 대상에서 제외한다")
-    fun testReconcileSkipsRecent() {
-        val orderId = "ORD-REC-003"
-        val recentPayment = Payment(
-            id = 3L,
-            orderId = orderId,
-            buyerId = 1004L,
-            amount = 5000L,
-            status = PaymentStatus.APPROVING,
-            createdAt = LocalDateTime.now().minusSeconds(2),
-            updatedAt = LocalDateTime.now().minusSeconds(2)
-        )
-
-        every { paymentRepository.findByStatus(PaymentStatus.APPROVING) } returns listOf(recentPayment)
+    @DisplayName("10초 이상 경과한 APPROVING 결제가 없으면 PG 조회 및 대사를 수행하지 않는다")
+    fun testReconcileSkipsWhenNoStuckPayments() {
+        every {
+            paymentRepository.findByStatusAndUpdatedAtBefore(PaymentStatus.APPROVING, any())
+        } returns emptyList()
 
         reconciliationScheduler.reconcilePayments()
 
+        verify(exactly = 1) { paymentRepository.findByStatusAndUpdatedAtBefore(PaymentStatus.APPROVING, any()) }
         verify(exactly = 0) { pgPort.queryStatus(any()) }
         verify(exactly = 0) { paymentFacade.completeApproval(any()) }
         verify(exactly = 0) { paymentFacade.failApproval(any()) }

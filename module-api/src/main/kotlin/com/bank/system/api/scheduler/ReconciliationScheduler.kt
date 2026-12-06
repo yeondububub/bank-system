@@ -20,14 +20,9 @@ class ReconciliationScheduler(
 
     @Scheduled(fixedDelay = 10000) // 10초마다 실행
     fun reconcilePayments() {
-        val stuckPayments = paymentRepository.findByStatus(PaymentStatus.APPROVING)
-        if (stuckPayments.isEmpty()) {
-            return
-        }
-
-        // 최종 업데이트 후 10초 이상 경과하여 stuck된 건들 대상 선별
+        // 최종 업데이트 후 10초 이상 경과하여 stuck된 건들만 DB 레벨에서 필터링 조회
         val cutoffTime = LocalDateTime.now().minusSeconds(10)
-        val targets = stuckPayments.filter { it.updatedAt.isBefore(cutoffTime) }
+        val targets = paymentRepository.findByStatusAndUpdatedAtBefore(PaymentStatus.APPROVING, cutoffTime)
 
         if (targets.isEmpty()) {
             return

@@ -2,8 +2,10 @@ package com.bank.system.infra.payment
 
 import com.bank.system.domain.payment.Payment
 import com.bank.system.domain.payment.PaymentRepository
+import com.bank.system.domain.payment.PaymentStatus
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Repository
+import java.time.LocalDateTime
 
 @Repository
 class PaymentRepositoryAdapter(
@@ -42,8 +44,12 @@ class PaymentRepositoryAdapter(
         return toDomain(entity)
     }
 
-    override fun findByStatus(status: com.bank.system.domain.payment.PaymentStatus): List<Payment> {
+    override fun findByStatus(status: PaymentStatus): List<Payment> {
         return jpaRepository.findByStatus(status).map { toDomain(it) }
+    }
+
+    override fun findByStatusAndUpdatedAtBefore(status: PaymentStatus, cutoffTime: LocalDateTime): List<Payment> {
+        return jpaRepository.findByStatusAndUpdatedAtBefore(status, cutoffTime).map { toDomain(it) }
     }
 
     private fun toDomain(entity: PaymentJpaEntity): Payment {
