@@ -4,6 +4,7 @@ import com.bank.system.common.DistributedLock
 import com.bank.system.domain.payment.Payment
 import com.bank.system.domain.payment.PgPort
 import com.bank.system.domain.exception.PgApprovalException
+import com.bank.system.domain.exception.PgCancelException
 import org.springframework.stereotype.Service
 
 @Service
@@ -63,6 +64,34 @@ class PaymentFacade(
         requesterId: Long? = null,
         isAdmin: Boolean = false
     ): Payment {
-        return paymentTransactionService.cancelPayment(orderId, requesterId, isAdmin)
+        // 1단계: 취소 준비 (소유권 검증 및 상태 변경: SUCCESS -> CANCELLING)
+        val payment = paymentTransactionService.prepareCancel(orderId, requesterId, isAdmin)
+
+        // 2단계: 외부 PG사 결제 취소 요청 (트랜잭션 밖에서 실행)
+        val isSuccess = try {
+            pgPort.cancel(orderId, payment.amount)
+        } catch (e: Exception) {
+            // PG사 호출 에러 시 원복 트랜잭션 수행 (CANCELLING -> SUCCESS)
+            paymentTransactionService.failCancel(orderId)
+            throw PgCancelException()
+        }
+
+        // 3단계: 최종 결과 반영 (성공 시 환불 및 CANCELLED, 실패 시 원복)
+        return if (isSuccess) {
+            paymentTransactionService.completeCancel(orderId)
+        } else {
+            paymentTransactionService.failCancel(orderId)
+            throw PgCancelException()
+        }
+    }
+
+    @DistributedLock(prefix = "ORDER", key = "#orderId")
+    fun completeCancel(orderId: String): Payment {
+        return paymentTransactionService.completeCancel(orderId)
+    }
+
+    @DistributedLock(prefix = "ORDER", key = "#orderId")
+    fun failCancel(orderId: String): Payment {
+        return paymentTransactionService.failCancel(orderId)
     }
 }

@@ -43,11 +43,27 @@ class Payment(
         this.updatedAt = LocalDateTime.now()
     }
 
-    fun cancel() {
+    fun prepareCancel() {
         check(this.status == PaymentStatus.SUCCESS) {
-            "이미 완료된 결제만 취소할 수 있습니다. (현재 상태: $status)"
+            "이미 완료된 결제만 취소 준비를 할 수 있습니다. (현재 상태: $status)"
+        }
+        this.status = PaymentStatus.CANCELLING
+        this.updatedAt = LocalDateTime.now()
+    }
+
+    fun completeCancel() {
+        check(this.status == PaymentStatus.CANCELLING) {
+            "취소 중(CANCELLING) 상태의 결제만 취소 완료할 수 있습니다. (현재 상태: $status)"
         }
         this.status = PaymentStatus.CANCELLED
+        this.updatedAt = LocalDateTime.now()
+    }
+
+    fun failCancel() {
+        check(this.status == PaymentStatus.CANCELLING) {
+            "취소 중(CANCELLING) 상태의 결제만 취소 실패(원복) 처리할 수 있습니다. (현재 상태: $status)"
+        }
+        this.status = PaymentStatus.SUCCESS
         this.updatedAt = LocalDateTime.now()
     }
 }

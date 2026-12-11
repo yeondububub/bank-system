@@ -36,6 +36,9 @@ class ReconciliationSchedulerTest {
         every {
             paymentRepository.findByStatusAndUpdatedAtBefore(PaymentStatus.APPROVING, any())
         } returns listOf(stuckPayment)
+        every {
+            paymentRepository.findByStatusAndUpdatedAtBefore(PaymentStatus.CANCELLING, any())
+        } returns emptyList()
         every { pgPort.queryStatus(orderId) } returns PgStatusResponse(PgTransactionStatus.SUCCESS, "TX-123")
         every { paymentFacade.completeApproval(orderId) } returns stuckPayment
 
@@ -64,6 +67,9 @@ class ReconciliationSchedulerTest {
         every {
             paymentRepository.findByStatusAndUpdatedAtBefore(PaymentStatus.APPROVING, any())
         } returns listOf(stuckPayment)
+        every {
+            paymentRepository.findByStatusAndUpdatedAtBefore(PaymentStatus.CANCELLING, any())
+        } returns emptyList()
         every { pgPort.queryStatus(orderId) } returns PgStatusResponse(PgTransactionStatus.FAILED, null)
         every { paymentFacade.failApproval(orderId) } returns stuckPayment
 
@@ -76,17 +82,83 @@ class ReconciliationSchedulerTest {
     }
 
     @Test
-    @DisplayName("10초 이상 경과한 APPROVING 결제가 없으면 PG 조회 및 대사를 수행하지 않는다")
+    @DisplayName("10초 이상 경과한 APPROVING/CANCELLING 결제가 없으면 PG 조회 및 대사를 수행하지 않는다")
     fun testReconcileSkipsWhenNoStuckPayments() {
         every {
             paymentRepository.findByStatusAndUpdatedAtBefore(PaymentStatus.APPROVING, any())
+        } returns emptyList()
+        every {
+            paymentRepository.findByStatusAndUpdatedAtBefore(PaymentStatus.CANCELLING, any())
         } returns emptyList()
 
         reconciliationScheduler.reconcilePayments()
 
         verify(exactly = 1) { paymentRepository.findByStatusAndUpdatedAtBefore(PaymentStatus.APPROVING, any()) }
+        verify(exactly = 1) { paymentRepository.findByStatusAndUpdatedAtBefore(PaymentStatus.CANCELLING, any()) }
         verify(exactly = 0) { pgPort.queryStatus(any()) }
         verify(exactly = 0) { paymentFacade.completeApproval(any()) }
         verify(exactly = 0) { paymentFacade.failApproval(any()) }
+        verify(exactly = 0) { paymentFacade.completeCancel(any()) }
+        verify(exactly = 0) { paymentFacade.failCancel(any()) }
+    }
+
+    @Test
+    @DisplayName("CANCELLING 상태에서 멈춘 결제의 PG 상태가 CANCELLED이면 completeCancel을 호출한다")
+    fun testReconcileCancellingSuccess() {
+        val orderId = "ORD-REC-003"
+        val stuckCancel = Payment(
+            id = 3L,
+            orderId = orderId,
+            buyerId = 1004L,
+            amount = 5000L,
+            status = PaymentStatus.CANCELLING,
+            createdAt = LocalDateTime.now().minusSeconds(20),
+            updatedAt = LocalDateTime.now().minusSeconds(15)
+        )
+
+        every {
+            paymentRepository.findByStatusAndUpdatedAtBefore(PaymentStatus.APPROVING, any())
+        } returns emptyList()
+        every {
+            paymentRepository.findByStatusAndUpdatedAtBefore(PaymentStatus.CANCELLING, any())
+        } returns listOf(stuckCancel)
+        every { pgPort.queryStatus(orderId) } returns PgStatusResponse(PgTransactionStatus.CANCELLED, "TX-456")
+        every { paymentFacade.completeCancel(orderId) } returns stuckCancel
+
+        reconciliationScheduler.reconcilePayments()
+
+        verify(exactly = 1) { pgPort.queryStatus(orderId) }
+        verify(exactly = 1) { paymentFacade.completeCancel(orderId) }
+        verify(exactly = 0) { paymentFacade.failCancel(any()) }
+    }
+
+    @Test
+    @DisplayName("CANCELLING 상태에서 멈춘 결제의 PG 상태가 여전히 SUCCESS이면 failCancel을 호출해 원복한다")
+    fun testReconcileCancellingRevertToSuccess() {
+        val orderId = "ORD-REC-004"
+        val stuckCancel = Payment(
+            id = 4L,
+            orderId = orderId,
+            buyerId = 1004L,
+            amount = 5000L,
+            status = PaymentStatus.CANCELLING,
+            createdAt = LocalDateTime.now().minusSeconds(20),
+            updatedAt = LocalDateTime.now().minusSeconds(15)
+        )
+
+        every {
+            paymentRepository.findByStatusAndUpdatedAtBefore(PaymentStatus.APPROVING, any())
+        } returns emptyList()
+        every {
+            paymentRepository.findByStatusAndUpdatedAtBefore(PaymentStatus.CANCELLING, any())
+        } returns listOf(stuckCancel)
+        every { pgPort.queryStatus(orderId) } returns PgStatusResponse(PgTransactionStatus.SUCCESS, "TX-789")
+        every { paymentFacade.failCancel(orderId) } returns stuckCancel
+
+        reconciliationScheduler.reconcilePayments()
+
+        verify(exactly = 1) { pgPort.queryStatus(orderId) }
+        verify(exactly = 1) { paymentFacade.failCancel(orderId) }
+        verify(exactly = 0) { paymentFacade.completeCancel(any()) }
     }
 }

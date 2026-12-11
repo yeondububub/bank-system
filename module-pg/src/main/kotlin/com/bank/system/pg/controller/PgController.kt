@@ -16,17 +16,17 @@ class PgController {
 
     private val log = LoggerFactory.getLogger(javaClass)
     
-    // 결제 상태 저장을 위한 인메모리 Map (orderId -> transactionId)
-    private val paymentStore = ConcurrentHashMap<String, String>()
+    // 결제 상태 저장을 위한 인메모리 Map (orderId -> PgTransactionRecord)
+    private val paymentStore = ConcurrentHashMap<String, PgTransactionRecord>()
 
     @PostMapping
     fun pay(@RequestBody request: PgPaymentRequestDto): PgPaymentResponseDto {
         log.info("💳 [MOCK PG] 결제 승인 요청 수신 (orderId: {}, amount: {})", request.orderId, request.amount)
-        
+
         // 결제 성공 처리 및 저장
         val transactionId = "PG-TX-" + UUID.randomUUID().toString().substring(0, 8).uppercase()
-        paymentStore[request.orderId] = transactionId
-        
+        paymentStore[request.orderId] = PgTransactionRecord(transactionId = transactionId, status = "SUCCESS")
+
         return PgPaymentResponseDto(
             success = true,
             transactionId = transactionId
@@ -36,9 +36,9 @@ class PgController {
     @GetMapping("/{orderId}")
     fun queryStatus(@PathVariable orderId: String): PgQueryResponseDto {
         log.info("🔍 [MOCK PG] 결제 상태 조회 요청 수신 (orderId: {})", orderId)
-        val transactionId = paymentStore[orderId]
-        return if (transactionId != null) {
-            PgQueryResponseDto(exists = true, status = "SUCCESS", transactionId = transactionId)
+        val record = paymentStore[orderId]
+        return if (record != null) {
+            PgQueryResponseDto(exists = true, status = record.status, transactionId = record.transactionId)
         } else {
             PgQueryResponseDto(exists = false, status = "NOT_FOUND", transactionId = null)
         }
@@ -47,15 +47,25 @@ class PgController {
     @PostMapping("/cancel")
     fun cancel(@RequestBody request: PgCancelRequestDto): PgCancelResponseDto {
         log.info("🔄 [MOCK PG] 결제 취소 요청 수신 (orderId: {}, amount: {})", request.orderId, request.amount)
-        
-        paymentStore.remove(request.orderId)
-        
+
+        paymentStore.compute(request.orderId) { _, existing ->
+            PgTransactionRecord(
+                transactionId = existing?.transactionId ?: ("PG-TX-" + UUID.randomUUID().toString().substring(0, 8).uppercase()),
+                status = "CANCELLED"
+            )
+        }
+
         return PgCancelResponseDto(
             success = true,
             message = "SUCCESS"
         )
     }
 }
+
+private data class PgTransactionRecord(
+    val transactionId: String,
+    val status: String
+)
 
 data class PgQueryResponseDto(
     val exists: Boolean,

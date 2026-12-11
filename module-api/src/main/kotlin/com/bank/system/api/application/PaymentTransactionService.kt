@@ -9,7 +9,6 @@ import com.bank.system.domain.payment.PaymentHistory
 import com.bank.system.domain.payment.PaymentHistoryRepository
 import com.bank.system.domain.payment.PaymentRepository
 import com.bank.system.domain.payment.PaymentService
-import com.bank.system.domain.payment.PgPort
 import com.bank.system.domain.event.PaymentCompletedEvent
 import com.bank.system.domain.event.PaymentCanceledEvent
 import com.bank.system.domain.exception.PaymentNotFoundException
@@ -27,7 +26,6 @@ class PaymentTransactionService(
     private val paymentHistoryRepository: PaymentHistoryRepository,
     private val accountRepository: AccountRepository,
     private val accountTransactionRepository: AccountTransactionRepository,
-    private val pgPort: PgPort,
     private val eventPublisher: ApplicationEventPublisher,
     private val snowflakeIdGenerator: SnowflakeIdGenerator
 ) {
@@ -152,7 +150,7 @@ class PaymentTransactionService(
     }
 
     @Transactional
-    fun cancelPayment(
+    fun prepareCancel(
         orderId: String,
         requesterId: Long? = null,
         isAdmin: Boolean = false
@@ -163,20 +161,31 @@ class PaymentTransactionService(
         validatePaymentOwnership(payment.buyerId, requesterId, isAdmin)
 
         val beforeStatus = payment.status
+        payment.prepareCancel()
 
+        val savedPayment = paymentRepository.save(payment)
+
+        paymentHistoryRepository.save(
+            PaymentHistory(
+                paymentId = savedPayment.id!!,
+                fromStatus = beforeStatus,
+                toStatus = savedPayment.status
+            )
+        )
+
+        return savedPayment
+    }
+
+    @Transactional
+    fun completeCancel(orderId: String): Payment {
+        val payment = paymentRepository.findByOrderIdWithLock(orderId)
+            ?: throw PaymentNotFoundException(orderId)
+
+        val beforeStatus = payment.status
         val account = resolveAccountForRefundWithLock(payment)
 
-        // 1. 내부 DB 상태 변경 (결제 취소 상태로 변경)
-        payment.cancel()
-
-        // 2. 외부 PG사 취소 요청
-        val isSuccess = pgPort.cancel(orderId, payment.amount)
-        if (!isSuccess) {
-            // PG사 취소 실패 시 예외를 던져서 트랜잭션 롤백 (도메인 상태 복구)
-            throw IllegalStateException("PG사 결제 취소 요청에 실패했습니다.")
-        }
-
-        // 3. 결제 금액 환불
+        // 1. 내부 DB 상태 변경 (CANCELLING -> CANCELLED) 및 결제 금액 환불
+        payment.completeCancel()
         account.deposit(payment.amount)
 
         accountRepository.save(account)
@@ -190,7 +199,7 @@ class PaymentTransactionService(
             )
         )
 
-        // 계좌 거래 내역 기록 (REFUND)
+        // 2. 계좌 거래 내역 기록 (REFUND)
         accountTransactionRepository.save(
             AccountTransaction(
                 accountNumber = account.accountNumber,
@@ -201,13 +210,34 @@ class PaymentTransactionService(
             )
         )
 
-        // 4. 결제 취소 이벤트 발행
+        // 3. 결제 취소 이벤트 발행
         eventPublisher.publishEvent(
             PaymentCanceledEvent(
                 paymentId = savedPayment.id!!,
                 orderId = savedPayment.orderId,
                 buyerId = savedPayment.buyerId,
                 amount = savedPayment.amount
+            )
+        )
+
+        return savedPayment
+    }
+
+    @Transactional
+    fun failCancel(orderId: String): Payment {
+        val payment = paymentRepository.findByOrderIdWithLock(orderId)
+            ?: throw PaymentNotFoundException(orderId)
+
+        val beforeStatus = payment.status
+        payment.failCancel()
+
+        val savedPayment = paymentRepository.save(payment)
+
+        paymentHistoryRepository.save(
+            PaymentHistory(
+                paymentId = savedPayment.id!!,
+                fromStatus = beforeStatus,
+                toStatus = savedPayment.status
             )
         )
 

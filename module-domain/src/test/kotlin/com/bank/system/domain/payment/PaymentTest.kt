@@ -41,4 +41,39 @@ class PaymentTest {
             payment.approve()
         }
     }
+
+    @Test
+    fun `완료된 결제는 취소 준비 후 취소 완료 상태로 전이된다`() {
+        val payment = Payment(orderId = "ORD-2", buyerId = 1L, amount = 5000L).apply {
+            prepareApproval()
+            approve()
+        }
+
+        payment.prepareCancel()
+        assertThat(payment.status).isEqualTo(PaymentStatus.CANCELLING)
+
+        payment.completeCancel()
+        assertThat(payment.status).isEqualTo(PaymentStatus.CANCELLED)
+    }
+
+    @Test
+    fun `취소 중 상태의 결제는 취소 실패 시 SUCCESS 상태로 원복된다`() {
+        val payment = Payment(orderId = "ORD-3", buyerId = 1L, amount = 5000L).apply {
+            prepareApproval()
+            approve()
+            prepareCancel()
+        }
+
+        payment.failCancel()
+        assertThat(payment.status).isEqualTo(PaymentStatus.SUCCESS)
+    }
+
+    @Test
+    fun `완료되지 않은 결제는 취소 준비를 할 수 없다`() {
+        val payment = Payment(orderId = "ORD-4", buyerId = 1L, amount = 5000L)
+
+        assertThrows<IllegalStateException> {
+            payment.prepareCancel()
+        }
+    }
 }

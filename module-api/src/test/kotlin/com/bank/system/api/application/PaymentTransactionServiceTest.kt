@@ -10,7 +10,6 @@ import com.bank.system.domain.payment.PaymentHistoryRepository
 import com.bank.system.domain.payment.PaymentRepository
 import com.bank.system.domain.payment.PaymentService
 import com.bank.system.domain.payment.PaymentStatus
-import com.bank.system.domain.payment.PgPort
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -26,7 +25,6 @@ class PaymentTransactionServiceTest {
     private val paymentHistoryRepository = mockk<PaymentHistoryRepository>(relaxed = true)
     private val accountRepository = mockk<AccountRepository>(relaxed = true)
     private val accountTransactionRepository = mockk<AccountTransactionRepository>(relaxed = true)
-    private val pgPort = mockk<PgPort>(relaxed = true)
     private val eventPublisher = mockk<ApplicationEventPublisher>(relaxed = true)
     private val snowflakeIdGenerator = mockk<SnowflakeIdGenerator>(relaxed = true)
 
@@ -36,7 +34,6 @@ class PaymentTransactionServiceTest {
         paymentHistoryRepository = paymentHistoryRepository,
         accountRepository = accountRepository,
         accountTransactionRepository = accountTransactionRepository,
-        pgPort = pgPort,
         eventPublisher = eventPublisher,
         snowflakeIdGenerator = snowflakeIdGenerator
     )
@@ -81,7 +78,7 @@ class PaymentTransactionServiceTest {
     }
 
     @Test
-    @DisplayName("결제 완료 후 대표 계좌가 변경되어도 cancelPayment은 원래 출금된 accountId 계좌로 정확히 환불한다")
+    @DisplayName("결제 완료 후 대표 계좌가 변경되어도 prepareCancel과 completeCancel은 원래 출금된 accountId 계좌로 정확히 환불한다")
     fun cancelPaymentRefundsOriginalWithdrawnAccountEvenAfterPrimaryChange() {
         val orderId = "ORD-ACC-003"
         val payment = Payment(id = 3L, orderId = orderId, buyerId = 1004L, amount = 25000L, status = PaymentStatus.SUCCESS, accountId = 10L)
@@ -89,14 +86,31 @@ class PaymentTransactionServiceTest {
 
         every { paymentRepository.findByOrderIdWithLock(orderId) } returns payment
         every { accountRepository.findByIdWithLock(10L) } returns originalAccount
-        every { pgPort.cancel(orderId, 25000L) } returns true
         every { paymentRepository.save(any()) } answers { firstArg() }
 
-        val canceled = service.cancelPayment(orderId, requesterId = 1004L, isAdmin = false)
+        val prepared = service.prepareCancel(orderId, requesterId = 1004L, isAdmin = false)
+        assertEquals(PaymentStatus.CANCELLING, prepared.status)
+
+        val canceled = service.completeCancel(orderId)
 
         assertEquals(PaymentStatus.CANCELLED, canceled.status)
         assertEquals(100000L, originalAccount.balance)
         verify(exactly = 1) { accountRepository.findByIdWithLock(10L) }
         verify(exactly = 0) { accountRepository.findPrimaryByOwnerId(any()) }
+    }
+
+    @Test
+    @DisplayName("취소 진행 중(CANCELLING) 실패 시 failCancel은 결제 상태를 SUCCESS로 원복하고 계좌 잔액은 변경하지 않는다")
+    fun failCancelRevertsPaymentStatusToSuccess() {
+        val orderId = "ORD-ACC-004"
+        val payment = Payment(id = 4L, orderId = orderId, buyerId = 1004L, amount = 25000L, status = PaymentStatus.CANCELLING, accountId = 10L)
+
+        every { paymentRepository.findByOrderIdWithLock(orderId) } returns payment
+        every { paymentRepository.save(any()) } answers { firstArg() }
+
+        val reverted = service.failCancel(orderId)
+
+        assertEquals(PaymentStatus.SUCCESS, reverted.status)
+        verify(exactly = 0) { accountRepository.findByIdWithLock(any()) }
     }
 }

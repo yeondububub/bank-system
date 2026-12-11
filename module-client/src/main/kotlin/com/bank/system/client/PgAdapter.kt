@@ -45,22 +45,16 @@ class PgAdapter(
     override fun queryStatus(orderId: String): com.bank.system.domain.payment.PgStatusResponse {
         return try {
             val response = pgFeignClient.queryPayment(orderId)
-            if (!response.exists) {
-                com.bank.system.domain.payment.PgStatusResponse(
-                    status = com.bank.system.domain.payment.PgTransactionStatus.NOT_FOUND,
-                    transactionId = null
-                )
-            } else if (response.status == "SUCCESS") {
-                com.bank.system.domain.payment.PgStatusResponse(
-                    status = com.bank.system.domain.payment.PgTransactionStatus.SUCCESS,
-                    transactionId = response.transactionId
-                )
-            } else {
-                com.bank.system.domain.payment.PgStatusResponse(
-                    status = com.bank.system.domain.payment.PgTransactionStatus.FAILED,
-                    transactionId = response.transactionId
-                )
+            val status = when {
+                !response.exists -> com.bank.system.domain.payment.PgTransactionStatus.NOT_FOUND
+                response.status == "SUCCESS" -> com.bank.system.domain.payment.PgTransactionStatus.SUCCESS
+                response.status == "CANCELLED" -> com.bank.system.domain.payment.PgTransactionStatus.CANCELLED
+                else -> com.bank.system.domain.payment.PgTransactionStatus.FAILED
             }
+            com.bank.system.domain.payment.PgStatusResponse(
+                status = status,
+                transactionId = if (response.exists) response.transactionId else null
+            )
         } catch (e: Exception) {
             throw e
         }

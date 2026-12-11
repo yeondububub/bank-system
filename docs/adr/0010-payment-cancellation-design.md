@@ -14,20 +14,22 @@
 ## 2. 결정 사항 (Decision)
 기존 결제 승인 파이프라인과 동일한 동시성·멱등성·장애 격리 원칙을 적용하여 `PaymentFacade.cancelPayment` 및 `POST /api/v1/payments/{orderId}/cancel` API를 구축합니다.
 
-1. **도메인 상태 전이 및 환불 규칙 캡슐화 (`module-domain`)**:
-   - `Payment.cancel()` 메서드를 통해 `SUCCESS` 상태인 결제만 `CANCELLED`로 전이할 수 있도록 도메인 불변식을 강제합니다.
-   - 환불은 `Account.deposit(amount)` 도메인 메서드를 재사용해 잔액을 원복하고, `PaymentCanceledEvent` 도메인 이벤트를 정의합니다.
-2. **외부 PG 취소 연동 (`module-client` & `module-pg`)**:
-   - `PgPort.cancel(orderId, amount)` 포트와 `PgFeignClient` 취소 엔드포인트(`POST /v1/payments/cancel`)를 추가하고, `PgAdapter`에 `@CircuitBreaker` 및 Fallback을 적용해 외부 취소 장애가 시스템 전체로 전파되지 않도록 격리합니다.
-3. **동시성 제어 및 멱등성 보장 (`module-api`)**:
+1. **2단계 취소 상태 머신 및 환불 규칙 캡슐화 (`module-domain`)**:
+   - `PaymentStatus.CANCELLING` 중간 상태를 도입하고 `Payment.prepareCancel()` (`SUCCESS → CANCELLING`), `Payment.completeCancel()` (`CANCELLING → CANCELLED`), `Payment.failCancel()` (`CANCELLING → SUCCESS`) 메서드로 상태 전이 불변식을 강제합니다.
+   - 환불은 결제 승인 시 영속화된 `payment.accountId` 계좌를 비관적 락으로 조회한 뒤 `Account.deposit(amount)`로 원복하고, `PaymentCanceledEvent` 도메인 이벤트를 발행합니다.
+2. **외부 PG 취소 연동 및 트랜잭션 분리 (`module-client`, `module-pg`, `module-api`)**:
+   - `PaymentTransactionService`에서 `PgPort` 의존성을 제거하여 `@Transactional` 내부에서 외부 네트워크 I/O가 발생하지 않도록 구조적으로 차단합니다.
+   - `PaymentFacade.cancelPayment`는 `@DistributedLock(prefix = "ORDER", key = "#orderId")` 보호 하에 **1단계(`prepareCancel` 짧은 TX) → 2단계(`pgPort.cancel` 트랜잭션 외부 호출) → 3단계(`completeCancel` 또는 `failCancel` 짧은 TX)** 순으로 실행합니다.
+   - `module-pg`는 취소 시 레코드를 삭제하는 대신 `CANCELLED` 상태로 보관하고, `PgAdapter.queryStatus`는 이를 `PgTransactionStatus.CANCELLED`로 매핑합니다.
+3. **동시성 제어, 멱등성 및 취소 대사 복구 (`module-api`)**:
    - `PaymentController`의 취소 엔드포인트에 `@Idempotent`를 적용해 중복 취소 요청을 차단합니다.
-   - `PaymentFacade.cancelPayment`에 `@DistributedLock`을 적용하여 동일 주문에 대한 중복 취소나 승인·취소 간 경합을 방지하고, 취소 성공 시 `PaymentHistory` 적재와 `PaymentCanceledEvent` 발행을 함께 처리합니다.
+   - `ReconciliationScheduler`는 10초 이상 `CANCELLING` 상태에 머문 건을 조회해 PG 상태가 `CANCELLED`/`NOT_FOUND`이면 `completeCancel`, `SUCCESS`이면 `failCancel`을 호출해 자동으로 정합성을 복구합니다.
 
 ---
 
 ## 3. 결과 및 영향 (Consequences)
 - **장점**:
-  - 결제 생성 ➔ 승인 ➔ 취소/환불로 이어지는 전체 결제 생명주기를 헥사고날 포트-어댑터 구조 안에서 일관성 있게 완성했습니다.
-  - 외부 PG 취소 실패 시 내부 계좌 환불 및 상태 변경이 실행되지 않으므로 불필요한 오환불을 방지합니다.
+  - 결제 승인과 취소 모두 외부 PG I/O 동안 DB 커넥션을 점유하지 않는 2단계 아키텍처로 통일되었습니다.
+  - PG 취소 직후 프로세스 장애가 발생해도 `CANCELLING` 상태와 대사 스케줄러(`ReconciliationScheduler`)를 통해 환불 누락이나 오환불 없이 최종 일관성을 보장합니다.
 - **단점 및 고려사항**:
-  - 외부 PG 취소 호출 이후 로컬 DB 환불 커밋 직전에 장애가 발생할 경우에도 데이터 정합성을 유지하려면, 취소 진행 중 상태(`CANCELLING`) 도입이나 대사 스케줄러 확장, 그리고 결제 시 출금된 정확한 `accountId` 영속화(추후 개선 예정)가 필요합니다.
+  - PG 취소 응답 타임아웃으로 `failCancel`이 즉시 호출되었으나 실제로는 PG 측에서 취소가 완료된 특수 케이스를 완전히 차단하려면, 추후 타임아웃(미확정 예외)과 명시적 거절(확정 실패)을 구분해 미확정 예외 시 `CANCELLING`을 유지하고 대사에 위임하는 고도화가 필요합니다.
