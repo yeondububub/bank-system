@@ -1,5 +1,6 @@
 package com.bank.system.infra.payment
 
+import com.bank.system.domain.payment.PaymentMethod
 import com.bank.system.domain.payment.PaymentStatus
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
@@ -8,6 +9,7 @@ import jakarta.persistence.Enumerated
 import jakarta.persistence.Id
 import jakarta.persistence.Index
 import jakarta.persistence.Table
+import java.time.LocalDateTime
 
 @Entity
 @Table(
@@ -20,8 +22,14 @@ class PaymentJpaEntity(
     @Id
     val id: Long,
 
+    @Column(name = "payment_key", nullable = false, unique = true, length = 64)
+    val paymentKey: String,
+
     @Column(nullable = false, unique = true)
     val orderId: String,
+
+    @Column(name = "order_name", nullable = false, length = 100)
+    val orderName: String,
 
     @Column(nullable = false)
     val buyerId: Long,
@@ -30,15 +38,22 @@ class PaymentJpaEntity(
     val amount: Long,
 
     @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    val method: PaymentMethod,
+
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     var status: PaymentStatus,
 
     @Column(nullable = true)
     var accountId: Long? = null,
 
-    @Column(nullable = false)
-    val createdAt: java.time.LocalDateTime,
+    @Column(name = "approved_at", nullable = true)
+    var approvedAt: LocalDateTime? = null,
 
     @Column(nullable = false)
-    var updatedAt: java.time.LocalDateTime
+    val createdAt: LocalDateTime,
+
+    @Column(nullable = false)
+    var updatedAt: LocalDateTime
 )

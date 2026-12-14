@@ -76,6 +76,7 @@ bank-system/
 | ADR-0013 | [Snowflake 64비트 분산 ID 도입 및 JSON 문자열 직렬화](docs/adr/0013-snowflake-id-and-json-serialization.md) | Accepted |
 | ADR-0014 | [계좌 승인 상태 머신, 1인 다계좌 및 송금 거래 원장 설계](docs/adr/0014-multi-account-and-transfer-ledger.md) | Accepted |
 | ADR-0015 | [JWT 인증, BCrypt 해싱 및 인터셉터 기반 인가 아키텍처](docs/adr/0015-jwt-authentication-and-authorization.md) | Accepted |
+| ADR-0016 | [토스페이먼츠 스타일 결제 API 스펙 정렬 (`paymentKey`, `confirm`)](docs/adr/0016-toss-payments-api-spec-alignment.md) | Accepted |
 
 
 ---

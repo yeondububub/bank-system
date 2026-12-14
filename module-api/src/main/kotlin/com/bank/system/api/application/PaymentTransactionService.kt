@@ -7,6 +7,7 @@ import com.bank.system.domain.account.AccountRepository
 import com.bank.system.domain.payment.Payment
 import com.bank.system.domain.payment.PaymentHistory
 import com.bank.system.domain.payment.PaymentHistoryRepository
+import com.bank.system.domain.payment.PaymentMethod
 import com.bank.system.domain.payment.PaymentRepository
 import com.bank.system.domain.payment.PaymentService
 import com.bank.system.domain.event.PaymentCompletedEvent
@@ -34,12 +35,18 @@ class PaymentTransactionService(
     fun prepareApproval(
         orderId: String,
         requesterId: Long? = null,
-        isAdmin: Boolean = false
+        isAdmin: Boolean = false,
+        expectedPaymentKey: String? = null,
+        expectedAmount: Long? = null
     ): Payment {
         val payment = paymentRepository.findByOrderIdWithLock(orderId)
             ?: throw PaymentNotFoundException(orderId)
 
         validatePaymentOwnership(payment.buyerId, requesterId, isAdmin)
+
+        if (expectedPaymentKey != null && expectedAmount != null) {
+            payment.verifyConfirmRequest(expectedPaymentKey, expectedAmount)
+        }
 
         val beforeStatus = payment.status
 
@@ -245,14 +252,34 @@ class PaymentTransactionService(
     }
 
     @Transactional
-    fun requestPayment(orderId: String, buyerId: Long, amount: Long): Payment {
+    fun requestPayment(
+        orderId: String,
+        buyerId: Long,
+        amount: Long,
+        orderName: String = "일반 결제",
+        method: PaymentMethod = PaymentMethod.ACCOUNT
+    ): Payment {
         val newPayment = Payment(
             id = snowflakeIdGenerator.nextId(),
             orderId = orderId,
             buyerId = buyerId,
-            amount = amount
+            amount = amount,
+            orderName = orderName,
+            method = method
         )
         return paymentRepository.save(newPayment)
+    }
+
+    @Transactional(readOnly = true)
+    fun getPaymentByKey(
+        paymentKey: String,
+        requesterId: Long,
+        isAdmin: Boolean
+    ): Payment {
+        val payment = paymentRepository.findByPaymentKey(paymentKey)
+            ?: throw PaymentNotFoundException(paymentKey)
+        validatePaymentOwnership(payment.buyerId, requesterId, isAdmin)
+        return payment
     }
 
     private fun resolveAccountForRefundWithLock(payment: Payment): com.bank.system.domain.account.Account {

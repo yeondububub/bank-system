@@ -2,6 +2,7 @@ package com.bank.system.api.application
 
 import com.bank.system.common.DistributedLock
 import com.bank.system.domain.payment.Payment
+import com.bank.system.domain.payment.PaymentMethod
 import com.bank.system.domain.payment.PgPort
 import com.bank.system.domain.exception.PgApprovalException
 import com.bank.system.domain.exception.PgCancelException
@@ -19,8 +20,47 @@ class PaymentFacade(
         requesterId: Long? = null,
         isAdmin: Boolean = false
     ): Payment {
-        // 1단계: 승인 준비 (소유권 검증, 출금 및 상태 변경: PENDING -> APPROVING)
-        val payment = paymentTransactionService.prepareApproval(orderId, requesterId, isAdmin)
+        return executeApprovalFlow(
+            orderId = orderId,
+            requesterId = requesterId,
+            isAdmin = isAdmin,
+            expectedPaymentKey = null,
+            expectedAmount = null
+        )
+    }
+
+    @DistributedLock(prefix = "ORDER", key = "#orderId")
+    fun confirmPayment(
+        paymentKey: String,
+        orderId: String,
+        amount: Long,
+        requesterId: Long? = null,
+        isAdmin: Boolean = false
+    ): Payment {
+        return executeApprovalFlow(
+            orderId = orderId,
+            requesterId = requesterId,
+            isAdmin = isAdmin,
+            expectedPaymentKey = paymentKey,
+            expectedAmount = amount
+        )
+    }
+
+    private fun executeApprovalFlow(
+        orderId: String,
+        requesterId: Long?,
+        isAdmin: Boolean,
+        expectedPaymentKey: String?,
+        expectedAmount: Long?
+    ): Payment {
+        // 1단계: 승인 준비 (소유권/금액 위변조 검증, 출금 및 상태 변경: PENDING -> APPROVING)
+        val payment = paymentTransactionService.prepareApproval(
+            orderId = orderId,
+            requesterId = requesterId,
+            isAdmin = isAdmin,
+            expectedPaymentKey = expectedPaymentKey,
+            expectedAmount = expectedAmount
+        )
 
         // 2단계: 외부 PG사 결제 승인 요청 (트랜잭션 밖에서 실행)
         val isSuccess = try {
@@ -54,8 +94,18 @@ class PaymentFacade(
         return paymentTransactionService.failApproval(orderId)
     }
 
-    fun createPayment(orderId: String, buyerId: Long, amount: Long): Payment {
-        return paymentTransactionService.requestPayment(orderId, buyerId, amount)
+    fun createPayment(
+        orderId: String,
+        buyerId: Long,
+        amount: Long,
+        orderName: String = "일반 결제",
+        method: PaymentMethod = PaymentMethod.ACCOUNT
+    ): Payment {
+        return paymentTransactionService.requestPayment(orderId, buyerId, amount, orderName, method)
+    }
+
+    fun getPaymentByKey(paymentKey: String, requesterId: Long, isAdmin: Boolean): Payment {
+        return paymentTransactionService.getPaymentByKey(paymentKey, requesterId, isAdmin)
     }
 
     @DistributedLock(prefix = "ORDER", key = "#orderId")

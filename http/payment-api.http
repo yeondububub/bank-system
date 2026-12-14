@@ -195,3 +195,62 @@ POST http://localhost:8080/api/v1/payments/{{insufficientOrderId}}/approve
 Content-Type: application/json
 Authorization: Bearer {{accessToken}}
 Idempotency-Key: {{insufficientApproveKey}}
+
+> {%
+    // 시나리오 5 (토스페이먼츠 스타일 confirm 흐름) 변수 생성
+    var rand = Math.random().toString(36).substring(2, 10);
+    client.global.set("confirmOrderId", "ORD-toss-" + rand);
+    client.global.set("confirmCreateIdem", "idem-toss-create-" + rand);
+    client.global.set("confirmApproveIdem", "idem-toss-confirm-" + rand);
+%}
+
+// [시나리오 5] 토스페이먼츠 스타일 결제 승인(confirm) 및 paymentKey 조회
+
+### 5-1. 결제 준비 (orderName, method 포함 -> paymentKey 발급)
+POST http://localhost:8080/api/v1/payments
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+Idempotency-Key: {{confirmCreateIdem}}
+
+{
+  "orderId": "{{confirmOrderId}}",
+  "buyerId": {{userId}},
+  "amount": 15000,
+  "orderName": "토스 티셔츠 외 1건",
+  "method": "ACCOUNT"
+}
+
+> {%
+    if (response.status === 201 && response.body.paymentKey) {
+        client.global.set("confirmPaymentKey", response.body.paymentKey);
+        client.log("paymentKey 발급 완료: " + response.body.paymentKey);
+    }
+%}
+
+### 5-2. [에러] 결제 승인 시 금액 위변조 탐지 (400 PAYMENT_AMOUNT_MISMATCH 기대)
+POST http://localhost:8080/api/v1/payments/confirm
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+Idempotency-Key: idem-tamper-{{$uuid}}
+
+{
+  "paymentKey": "{{confirmPaymentKey}}",
+  "orderId": "{{confirmOrderId}}",
+  "amount": 100
+}
+
+### 5-3. 결제 승인 확정 (POST /api/v1/payments/confirm)
+POST http://localhost:8080/api/v1/payments/confirm
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+Idempotency-Key: {{confirmApproveIdem}}
+
+{
+  "paymentKey": "{{confirmPaymentKey}}",
+  "orderId": "{{confirmOrderId}}",
+  "amount": 15000
+}
+
+### 5-4. paymentKey 단건 조회
+GET http://localhost:8080/api/v1/payments/{{confirmPaymentKey}}
+Authorization: Bearer {{accessToken}}

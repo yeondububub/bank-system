@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param
 import java.time.LocalDateTime
 
 interface PaymentJpaRepository : JpaRepository<PaymentJpaEntity, Long> {
+    fun findByPaymentKey(paymentKey: String): PaymentJpaEntity?
     fun findByOrderId(orderId: String): PaymentJpaEntity?
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

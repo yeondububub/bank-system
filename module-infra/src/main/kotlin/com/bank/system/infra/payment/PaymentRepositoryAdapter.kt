@@ -15,11 +15,15 @@ class PaymentRepositoryAdapter(
     override fun save(payment: Payment): Payment {
         val entity = PaymentJpaEntity(
             id = requireNotNull(payment.id) { "Payment ID는 필수입니다." },
+            paymentKey = payment.paymentKey,
             orderId = payment.orderId,
+            orderName = payment.orderName,
             buyerId = payment.buyerId,
             amount = payment.amount,
+            method = payment.method,
             status = payment.status,
             accountId = payment.accountId,
+            approvedAt = payment.approvedAt,
             createdAt = payment.createdAt,
             updatedAt = payment.updatedAt
         )
@@ -31,6 +35,11 @@ class PaymentRepositoryAdapter(
 
     override fun findById(id: Long): Payment? {
         val entity = jpaRepository.findByIdOrNull(id) ?: return null
+        return toDomain(entity)
+    }
+
+    override fun findByPaymentKey(paymentKey: String): Payment? {
+        val entity = jpaRepository.findByPaymentKey(paymentKey) ?: return null
         return toDomain(entity)
     }
 
@@ -60,6 +69,10 @@ class PaymentRepositoryAdapter(
             amount = entity.amount,
             status = entity.status,
             accountId = entity.accountId,
+            paymentKey = entity.paymentKey,
+            orderName = entity.orderName,
+            method = entity.method,
+            approvedAt = entity.approvedAt,
             createdAt = entity.createdAt,
             updatedAt = entity.updatedAt
         )

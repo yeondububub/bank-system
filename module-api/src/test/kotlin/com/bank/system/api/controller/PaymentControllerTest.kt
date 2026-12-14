@@ -2,10 +2,13 @@ package com.bank.system.api.controller
 
 import com.bank.system.api.application.PaymentFacade
 import com.bank.system.api.security.JwtTokenProvider
+import com.bank.system.api.dto.PaymentConfirmRequest
 import com.bank.system.api.dto.PaymentRequest
 import com.bank.system.common.exception.BusinessException
 import com.bank.system.common.exception.ErrorCode
+import com.bank.system.domain.exception.PaymentAmountMismatchException
 import com.bank.system.domain.payment.Payment
+import com.bank.system.domain.payment.PaymentMethod
 import com.bank.system.domain.payment.PaymentStatus
 import com.bank.system.domain.user.UserRole
 import com.bank.system.domain.exception.PaymentNotFoundException
@@ -20,6 +23,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 
 @WebMvcTest(PaymentController::class)
@@ -79,11 +83,20 @@ class PaymentControllerTest @Autowired constructor(
             orderId = request.orderId,
             buyerId = request.buyerId,
             amount = request.amount,
+            paymentKey = "pay_test_key_001",
+            orderName = request.orderName,
+            method = request.method,
             status = PaymentStatus.PENDING
         )
 
         every {
-            paymentFacade.createPayment(request.orderId, request.buyerId, request.amount)
+            paymentFacade.createPayment(
+                request.orderId,
+                request.buyerId,
+                request.amount,
+                request.orderName,
+                request.method
+            )
         } returns expectedPayment
 
         mockMvc.post("/api/v1/payments") {
@@ -93,7 +106,10 @@ class PaymentControllerTest @Autowired constructor(
         }.andExpect {
             status { isCreated() }
             jsonPath("$.paymentId") { value("1") }
+            jsonPath("$.paymentKey") { value("pay_test_key_001") }
             jsonPath("$.orderId") { value(request.orderId) }
+            jsonPath("$.orderName") { value("일반 결제") }
+            jsonPath("$.method") { value("ACCOUNT") }
             jsonPath("$.amount") { value(request.amount) }
             jsonPath("$.status") { value("PENDING") }
         }
@@ -117,7 +133,7 @@ class PaymentControllerTest @Autowired constructor(
             jsonPath("$.code") { value("ACCESS_DENIED") }
         }
 
-        verify(exactly = 0) { paymentFacade.createPayment(any(), any(), any()) }
+        verify(exactly = 0) { paymentFacade.createPayment(any(), any(), any(), any(), any()) }
     }
 
     @Test
@@ -231,6 +247,92 @@ class PaymentControllerTest @Autowired constructor(
         }.andExpect {
             status { isForbidden() }
             jsonPath("$.code") { value("ACCESS_DENIED") }
+        }
+    }
+
+    @Test
+    @DisplayName("토스 스타일 결제 승인(confirm) 요청이 성공하면 200 OK와 approvedAt을 반환한다")
+    fun confirmPaymentSuccess() {
+        val request = PaymentConfirmRequest(
+            paymentKey = "pay_confirm_001",
+            orderId = "ORD-CONFIRM-001",
+            amount = 50000L
+        )
+        val approved = Payment(
+            id = 10L,
+            orderId = request.orderId,
+            buyerId = 1004L,
+            amount = request.amount,
+            paymentKey = request.paymentKey,
+            orderName = "맥북 파우치",
+            method = PaymentMethod.ACCOUNT,
+            status = PaymentStatus.APPROVING
+        ).apply { approve() }
+
+        every {
+            paymentFacade.confirmPayment(request.paymentKey, request.orderId, request.amount, 1004L, false)
+        } returns approved
+
+        mockMvc.post("/api/v1/payments/confirm") {
+            header("Authorization", "Bearer $validToken")
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(request)
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.paymentKey") { value("pay_confirm_001") }
+            jsonPath("$.orderName") { value("맥북 파우치") }
+            jsonPath("$.status") { value("SUCCESS") }
+            jsonPath("$.approvedAt") { isNotEmpty() }
+        }
+    }
+
+    @Test
+    @DisplayName("결제 승인(confirm) 시 금액이 위변조되면 400 PAYMENT_AMOUNT_MISMATCH를 반환한다")
+    fun confirmPaymentAmountMismatchReturnsBadRequest() {
+        val request = PaymentConfirmRequest(
+            paymentKey = "pay_confirm_002",
+            orderId = "ORD-CONFIRM-002",
+            amount = 100L
+        )
+
+        every {
+            paymentFacade.confirmPayment(request.paymentKey, request.orderId, request.amount, 1004L, false)
+        } throws PaymentAmountMismatchException(expected = 50000L, actual = 100L)
+
+        mockMvc.post("/api/v1/payments/confirm") {
+            header("Authorization", "Bearer $validToken")
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(request)
+        }.andExpect {
+            status { isBadRequest() }
+            jsonPath("$.code") { value("PAYMENT_AMOUNT_MISMATCH") }
+        }
+    }
+
+    @Test
+    @DisplayName("paymentKey로 본인 결제 내역을 단건 조회할 수 있다")
+    fun getPaymentByKeySuccess() {
+        val paymentKey = "pay_lookup_001"
+        val payment = Payment(
+            id = 11L,
+            orderId = "ORD-LOOKUP-001",
+            buyerId = 1004L,
+            amount = 25000L,
+            paymentKey = paymentKey,
+            orderName = "커피 원두 1kg",
+            method = PaymentMethod.ACCOUNT,
+            status = PaymentStatus.SUCCESS
+        )
+
+        every { paymentFacade.getPaymentByKey(paymentKey, 1004L, false) } returns payment
+
+        mockMvc.get("/api/v1/payments/$paymentKey") {
+            header("Authorization", "Bearer $validToken")
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.paymentKey") { value(paymentKey) }
+            jsonPath("$.orderId") { value("ORD-LOOKUP-001") }
+            jsonPath("$.orderName") { value("커피 원두 1kg") }
         }
     }
 }

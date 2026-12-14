@@ -1,5 +1,7 @@
 package com.bank.system.domain.payment
 
+import com.bank.system.domain.exception.PaymentAmountMismatchException
+import com.bank.system.domain.exception.PaymentKeyMismatchException
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -74,6 +76,37 @@ class PaymentTest {
 
         assertThrows<IllegalStateException> {
             payment.prepareCancel()
+        }
+    }
+
+    @Test
+    fun `결제 생성 시 paymentKey가 자동 발급되고 승인 완료 시 approvedAt이 기록된다`() {
+        val payment = Payment(orderId = "ORD-5", buyerId = 1L, amount = 10000L, orderName = "토스 티셔츠 외 1건")
+
+        assertThat(payment.paymentKey).startsWith("pay_")
+        assertThat(payment.approvedAt).isNull()
+
+        payment.prepareApproval()
+        payment.approve()
+
+        assertThat(payment.approvedAt).isNotNull()
+    }
+
+    @Test
+    fun `confirm 요청 검증 시 paymentKey 또는 금액이 위변조되면 예외가 발생한다`() {
+        val payment = Payment(orderId = "ORD-6", buyerId = 1L, amount = 50000L, paymentKey = "pay_valid_key")
+
+        // 정상 검증 통과
+        payment.verifyConfirmRequest("pay_valid_key", 50000L)
+
+        // paymentKey 불일치
+        assertThrows<PaymentKeyMismatchException> {
+            payment.verifyConfirmRequest("pay_tampered_key", 50000L)
+        }
+
+        // 금액 위변조
+        assertThrows<PaymentAmountMismatchException> {
+            payment.verifyConfirmRequest("pay_valid_key", 1000L)
         }
     }
 }

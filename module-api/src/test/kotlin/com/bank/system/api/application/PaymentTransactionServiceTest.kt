@@ -5,6 +5,7 @@ import com.bank.system.domain.account.Account
 import com.bank.system.domain.account.AccountRepository
 import com.bank.system.domain.account.AccountStatus
 import com.bank.system.domain.account.AccountTransactionRepository
+import com.bank.system.domain.exception.PaymentAmountMismatchException
 import com.bank.system.domain.payment.Payment
 import com.bank.system.domain.payment.PaymentHistoryRepository
 import com.bank.system.domain.payment.PaymentRepository
@@ -16,6 +17,7 @@ import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.springframework.context.ApplicationEventPublisher
 
 class PaymentTransactionServiceTest {
@@ -112,5 +114,35 @@ class PaymentTransactionServiceTest {
 
         assertEquals(PaymentStatus.SUCCESS, reverted.status)
         verify(exactly = 0) { accountRepository.findByIdWithLock(any()) }
+    }
+
+    @Test
+    @DisplayName("confirm 요청 금액이 주문 금액과 다르면 출금 전에 PaymentAmountMismatchException을 발생시킨다")
+    fun prepareApprovalRejectsTamperedAmountBeforeWithdrawal() {
+        val orderId = "ORD-TAMPER-001"
+        val payment = Payment(
+            id = 5L,
+            orderId = orderId,
+            buyerId = 1004L,
+            amount = 50000L,
+            paymentKey = "pay_fixed_key",
+            status = PaymentStatus.PENDING
+        )
+
+        every { paymentRepository.findByOrderIdWithLock(orderId) } returns payment
+
+        assertThrows<PaymentAmountMismatchException> {
+            service.prepareApproval(
+                orderId = orderId,
+                requesterId = 1004L,
+                isAdmin = false,
+                expectedPaymentKey = "pay_fixed_key",
+                expectedAmount = 100L
+            )
+        }
+
+        verify(exactly = 0) { accountRepository.findPrimaryByOwnerId(any()) }
+        verify(exactly = 0) { accountRepository.findByIdWithLock(any()) }
+        verify(exactly = 0) { paymentRepository.save(any()) }
     }
 }
