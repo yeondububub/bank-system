@@ -145,4 +145,45 @@ class PaymentTransactionServiceTest {
         verify(exactly = 0) { accountRepository.findByIdWithLock(any()) }
         verify(exactly = 0) { paymentRepository.save(any()) }
     }
+
+    @Test
+    @DisplayName("부분 취소 시 요청한 cancelAmount만큼만 출금 계좌로 환불되고 balanceAmount가 차감된다")
+    fun partialCancelRefundsExactCancelAmountAndUpdatesBalanceAmount() {
+        val orderId = "ORD-PARTIAL-SVC-001"
+        val payment = Payment(
+            id = 6L,
+            orderId = orderId,
+            buyerId = 1004L,
+            amount = 50000L,
+            status = PaymentStatus.SUCCESS,
+            accountId = 10L
+        )
+        val originalAccount = Account(
+            id = 10L,
+            ownerId = 1004L,
+            accountNumber = "3520000000010",
+            balance = 50000L,
+            status = AccountStatus.ACTIVE,
+            isPrimary = true
+        )
+
+        every { paymentRepository.findByOrderIdWithLock(orderId) } returns payment
+        every { accountRepository.findByIdWithLock(10L) } returns originalAccount
+        every { paymentRepository.save(any()) } answers { firstArg() }
+
+        val prepared = service.prepareCancel(
+            orderId = orderId,
+            requesterId = 1004L,
+            isAdmin = false,
+            cancelAmount = 20000L,
+            cancelReason = "부분 반품"
+        )
+        assertEquals(PaymentStatus.CANCELLING, prepared.status)
+        assertEquals(20000L, prepared.pendingCancelAmount)
+
+        val completed = service.completeCancel(orderId)
+        assertEquals(PaymentStatus.PARTIAL_CANCELLED, completed.status)
+        assertEquals(30000L, completed.balanceAmount)
+        assertEquals(70000L, originalAccount.balance)
+    }
 }

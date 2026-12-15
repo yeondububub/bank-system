@@ -37,6 +37,11 @@ data class PaymentConfirmRequest(
     val amount: Long
 )
 
+data class PaymentCancelRequest(
+    val cancelAmount: Long? = null,
+    val cancelReason: String? = null
+)
+
 data class PaymentResponse(
     @JsonSerialize(using = ToStringSerializer::class)
     val paymentId: Long,
@@ -45,6 +50,7 @@ data class PaymentResponse(
     val orderName: String,
     val method: PaymentMethod,
     val amount: Long,
+    val balanceAmount: Long,
     val status: PaymentStatus,
     val requestedAt: LocalDateTime,
     val approvedAt: LocalDateTime?
@@ -58,6 +64,7 @@ data class PaymentResponse(
                 orderName = payment.orderName,
                 method = payment.method,
                 amount = payment.amount,
+                balanceAmount = payment.balanceAmount,
                 status = payment.status,
                 requestedAt = payment.createdAt,
                 approvedAt = payment.approvedAt

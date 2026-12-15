@@ -112,21 +112,30 @@ class PaymentFacade(
     fun cancelPayment(
         orderId: String,
         requesterId: Long? = null,
-        isAdmin: Boolean = false
+        isAdmin: Boolean = false,
+        cancelAmount: Long? = null,
+        cancelReason: String? = null
     ): Payment {
-        // 1단계: 취소 준비 (소유권 검증 및 상태 변경: SUCCESS -> CANCELLING)
-        val payment = paymentTransactionService.prepareCancel(orderId, requesterId, isAdmin)
+        // 1단계: 취소 준비 (소유권/취소금액 검증 및 상태 변경: SUCCESS/PARTIAL_CANCELLED -> CANCELLING)
+        val payment = paymentTransactionService.prepareCancel(
+            orderId = orderId,
+            requesterId = requesterId,
+            isAdmin = isAdmin,
+            cancelAmount = cancelAmount,
+            cancelReason = cancelReason
+        )
+        val targetCancelAmount = payment.pendingCancelAmount ?: payment.balanceAmount
 
         // 2단계: 외부 PG사 결제 취소 요청 (트랜잭션 밖에서 실행)
         val isSuccess = try {
-            pgPort.cancel(orderId, payment.amount)
+            pgPort.cancel(orderId, targetCancelAmount)
         } catch (e: Exception) {
-            // PG사 호출 에러 시 원복 트랜잭션 수행 (CANCELLING -> SUCCESS)
+            // PG사 호출 에러 시 원복 트랜잭션 수행 (CANCELLING -> 이전 상태)
             paymentTransactionService.failCancel(orderId)
             throw PgCancelException()
         }
 
-        // 3단계: 최종 결과 반영 (성공 시 환불 및 CANCELLED, 실패 시 원복)
+        // 3단계: 최종 결과 반영 (성공 시 환불 및 CANCELLED/PARTIAL_CANCELLED, 실패 시 원복)
         return if (isSuccess) {
             paymentTransactionService.completeCancel(orderId)
         } else {

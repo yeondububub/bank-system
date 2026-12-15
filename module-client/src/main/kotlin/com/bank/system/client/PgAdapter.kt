@@ -48,6 +48,7 @@ class PgAdapter(
             val status = when {
                 !response.exists -> com.bank.system.domain.payment.PgTransactionStatus.NOT_FOUND
                 response.status == "SUCCESS" -> com.bank.system.domain.payment.PgTransactionStatus.SUCCESS
+                response.status == "PARTIAL_CANCELLED" -> com.bank.system.domain.payment.PgTransactionStatus.PARTIAL_CANCELLED
                 response.status == "CANCELLED" -> com.bank.system.domain.payment.PgTransactionStatus.CANCELLED
                 else -> com.bank.system.domain.payment.PgTransactionStatus.FAILED
             }

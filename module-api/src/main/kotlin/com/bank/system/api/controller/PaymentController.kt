@@ -3,6 +3,7 @@ package com.bank.system.api.controller
 import com.bank.system.api.application.PaymentFacade
 import com.bank.system.api.security.AuthenticatedUser
 import com.bank.system.api.security.LoginUser
+import com.bank.system.api.dto.PaymentCancelRequest
 import com.bank.system.api.dto.PaymentConfirmRequest
 import com.bank.system.api.dto.PaymentRequest
 import com.bank.system.api.dto.PaymentResponse
@@ -96,12 +97,15 @@ class PaymentController(
     @PostMapping("/{orderId}/cancel")
     fun cancelPayment(
         @PathVariable orderId: String,
+        @RequestBody(required = false) request: PaymentCancelRequest? = null,
         @LoginUser loginUser: AuthenticatedUser
     ): ResponseEntity<PaymentResponse> {
         val canceledPayment = paymentFacade.cancelPayment(
             orderId = orderId,
             requesterId = loginUser.userId,
-            isAdmin = loginUser.isAdmin()
+            isAdmin = loginUser.isAdmin(),
+            cancelAmount = request?.cancelAmount,
+            cancelReason = request?.cancelReason
         )
 
         return ResponseEntity.ok(PaymentResponse.from(canceledPayment))

@@ -47,7 +47,7 @@ class ReconciliationScheduler(
                         log.info("[Reconciliation] PG사 결제 승인 확인 완료. 결제 완료 처리합니다. (orderId: {})", payment.orderId)
                         paymentFacade.completeApproval(payment.orderId)
                     }
-                    PgTransactionStatus.FAILED, PgTransactionStatus.NOT_FOUND, PgTransactionStatus.CANCELLED -> {
+                    PgTransactionStatus.FAILED, PgTransactionStatus.NOT_FOUND, PgTransactionStatus.CANCELLED, PgTransactionStatus.PARTIAL_CANCELLED -> {
                         log.warn("[Reconciliation] PG사 결제 실패/없음/취소 확인. 결제 실패 및 보상(환불) 처리합니다. (orderId: {})", payment.orderId)
                         paymentFacade.failApproval(payment.orderId)
                     }
@@ -75,8 +75,8 @@ class ReconciliationScheduler(
 
                 val pgStatus = pgPort.queryStatus(payment.orderId)
                 when (pgStatus.status) {
-                    PgTransactionStatus.CANCELLED, PgTransactionStatus.NOT_FOUND -> {
-                        log.info("[Reconciliation] PG사 결제 취소 확인 완료. 환불 및 취소 완료 처리합니다. (orderId: {})", payment.orderId)
+                    PgTransactionStatus.CANCELLED, PgTransactionStatus.PARTIAL_CANCELLED, PgTransactionStatus.NOT_FOUND -> {
+                        log.info("[Reconciliation] PG사 결제 취소(전체/부분) 확인 완료. 환불 및 취소 완료 처리합니다. (orderId: {})", payment.orderId)
                         paymentFacade.completeCancel(payment.orderId)
                     }
                     PgTransactionStatus.SUCCESS -> {

@@ -2,6 +2,7 @@ package com.bank.system.api.controller
 
 import com.bank.system.api.application.PaymentFacade
 import com.bank.system.api.security.JwtTokenProvider
+import com.bank.system.api.dto.PaymentCancelRequest
 import com.bank.system.api.dto.PaymentConfirmRequest
 import com.bank.system.api.dto.PaymentRequest
 import com.bank.system.common.exception.BusinessException
@@ -223,7 +224,7 @@ class PaymentControllerTest @Autowired constructor(
             status = PaymentStatus.CANCELLED
         )
 
-        every { paymentFacade.cancelPayment(orderId, 1004L, false) } returns expectedPayment
+        every { paymentFacade.cancelPayment(orderId, 1004L, false, null, null) } returns expectedPayment
 
         mockMvc.post("/api/v1/payments/$orderId/cancel") {
             header("Authorization", "Bearer $validToken")
@@ -235,11 +236,38 @@ class PaymentControllerTest @Autowired constructor(
     }
 
     @Test
+    @DisplayName("부분 취소 금액과 사유를 전달하면 200 OK와 잔여 balanceAmount를 반환한다")
+    fun partialCancelPaymentSuccess() {
+        val orderId = "ORD-PARTIAL-CTRL"
+        val request = PaymentCancelRequest(cancelAmount = 20000L, cancelReason = "부분 반품")
+        val expectedPayment = Payment(
+            id = 2L,
+            orderId = orderId,
+            buyerId = 1004L,
+            amount = 50000L,
+            balanceAmount = 30000L,
+            status = PaymentStatus.PARTIAL_CANCELLED
+        )
+
+        every { paymentFacade.cancelPayment(orderId, 1004L, false, 20000L, "부분 반품") } returns expectedPayment
+
+        mockMvc.post("/api/v1/payments/$orderId/cancel") {
+            header("Authorization", "Bearer $validToken")
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(request)
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.status") { value("PARTIAL_CANCELLED") }
+            jsonPath("$.balanceAmount") { value(30000) }
+        }
+    }
+
+    @Test
     @DisplayName("타인의 결제를 취소 시도하면 403 ACCESS_DENIED를 반환한다 (BOLA 방어)")
     fun cancelPaymentOtherBuyerReturnsForbidden() {
         val orderId = "ORD-OTHER"
 
-        every { paymentFacade.cancelPayment(orderId, 1004L, false) } throws BusinessException(ErrorCode.ACCESS_DENIED)
+        every { paymentFacade.cancelPayment(orderId, 1004L, false, null, null) } throws BusinessException(ErrorCode.ACCESS_DENIED)
 
         mockMvc.post("/api/v1/payments/$orderId/cancel") {
             header("Authorization", "Bearer $validToken")

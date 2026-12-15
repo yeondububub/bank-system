@@ -1,5 +1,6 @@
 package com.bank.system.domain.payment
 
+import com.bank.system.domain.exception.InvalidCancelAmountException
 import com.bank.system.domain.exception.PaymentAmountMismatchException
 import com.bank.system.domain.exception.PaymentKeyMismatchException
 import org.assertj.core.api.Assertions.assertThat
@@ -107,6 +108,52 @@ class PaymentTest {
         // 금액 위변조
         assertThrows<PaymentAmountMismatchException> {
             payment.verifyConfirmRequest("pay_valid_key", 1000L)
+        }
+    }
+
+    @Test
+    fun `부분 취소 시 balanceAmount가 차감되고 PARTIAL_CANCELLED를 거쳐 전액 소진 시 CANCELLED가 된다`() {
+        val payment = Payment(orderId = "ORD-PARTIAL-1", buyerId = 1L, amount = 50000L).apply {
+            prepareApproval()
+            approve()
+        }
+
+        // 1차 부분 취소 (20,000원)
+        val firstTarget = payment.prepareCancel(cancelAmount = 20000L, cancelReason = "부분 반품")
+        assertThat(firstTarget).isEqualTo(20000L)
+        assertThat(payment.status).isEqualTo(PaymentStatus.CANCELLING)
+
+        val firstRefunded = payment.completeCancel()
+        assertThat(firstRefunded).isEqualTo(20000L)
+        assertThat(payment.balanceAmount).isEqualTo(30000L)
+        assertThat(payment.status).isEqualTo(PaymentStatus.PARTIAL_CANCELLED)
+
+        // 2차 부분 취소 중 실패 시 PARTIAL_CANCELLED로 원복
+        payment.prepareCancel(cancelAmount = 10000L, cancelReason = "추가 반품")
+        payment.failCancel()
+        assertThat(payment.status).isEqualTo(PaymentStatus.PARTIAL_CANCELLED)
+        assertThat(payment.balanceAmount).isEqualTo(30000L)
+
+        // 잔여 전액 취소 (cancelAmount 생략 -> 30,000원)
+        val finalTarget = payment.prepareCancel(cancelReason = "잔여 전액 취소")
+        assertThat(finalTarget).isEqualTo(30000L)
+        payment.completeCancel()
+        assertThat(payment.balanceAmount).isEqualTo(0L)
+        assertThat(payment.status).isEqualTo(PaymentStatus.CANCELLED)
+    }
+
+    @Test
+    fun `취소 금액이 0 이하이거나 잔여 금액을 초과하면 InvalidCancelAmountException이 발생한다`() {
+        val payment = Payment(orderId = "ORD-PARTIAL-2", buyerId = 1L, amount = 10000L).apply {
+            prepareApproval()
+            approve()
+        }
+
+        assertThrows<InvalidCancelAmountException> {
+            payment.prepareCancel(cancelAmount = 0L)
+        }
+        assertThrows<InvalidCancelAmountException> {
+            payment.prepareCancel(cancelAmount = 15000L)
         }
     }
 }

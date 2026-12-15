@@ -254,3 +254,24 @@ Idempotency-Key: {{confirmApproveIdem}}
 ### 5-4. paymentKey 단건 조회
 GET http://localhost:8080/api/v1/payments/{{confirmPaymentKey}}
 Authorization: Bearer {{accessToken}}
+
+### 5-5. 부분 취소 (15,000원 중 5,000원 부분 환불 -> PARTIAL_CANCELLED, balanceAmount: 10000)
+POST http://localhost:8080/api/v1/payments/{{confirmOrderId}}/cancel
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+Idempotency-Key: idem-partial-cancel-1-{{$uuid}}
+
+{
+  "cancelAmount": 5000,
+  "cancelReason": "일부 상품 품절"
+}
+
+### 5-6. 잔여 금액 전액 취소 (cancelAmount 생략 -> 남은 10,000원 환불, CANCELLED)
+POST http://localhost:8080/api/v1/payments/{{confirmOrderId}}/cancel
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+Idempotency-Key: idem-partial-cancel-2-{{$uuid}}
+
+{
+  "cancelReason": "잔여 전액 취소"
+}

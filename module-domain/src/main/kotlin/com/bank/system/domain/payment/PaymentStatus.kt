@@ -6,5 +6,6 @@ enum class PaymentStatus {
     SUCCESS,
     FAILED,
     CANCELLING,
+    PARTIAL_CANCELLED,
     CANCELLED
 }

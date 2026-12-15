@@ -37,6 +37,15 @@ class PaymentJpaEntity(
     @Column(nullable = false)
     val amount: Long,
 
+    @Column(name = "balance_amount", nullable = false)
+    var balanceAmount: Long = amount,
+
+    @Column(name = "pending_cancel_amount", nullable = true)
+    var pendingCancelAmount: Long? = null,
+
+    @Column(name = "last_cancel_reason", nullable = true, length = 200)
+    var lastCancelReason: String? = null,
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     val method: PaymentMethod,

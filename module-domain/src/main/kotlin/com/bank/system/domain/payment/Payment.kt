@@ -1,5 +1,6 @@
 package com.bank.system.domain.payment
 
+import com.bank.system.domain.exception.InvalidCancelAmountException
 import com.bank.system.domain.exception.PaymentAmountMismatchException
 import com.bank.system.domain.exception.PaymentKeyMismatchException
 import java.time.LocalDateTime
@@ -15,6 +16,9 @@ class Payment(
     val paymentKey: String = generatePaymentKey(),
     val orderName: String = "일반 결제",
     val method: PaymentMethod = PaymentMethod.ACCOUNT,
+    var balanceAmount: Long = amount,
+    var pendingCancelAmount: Long? = null,
+    var lastCancelReason: String? = null,
     var approvedAt: LocalDateTime? = null,
     val createdAt: LocalDateTime = LocalDateTime.now(),
     var updatedAt: LocalDateTime = LocalDateTime.now()
@@ -67,27 +71,39 @@ class Payment(
         this.updatedAt = LocalDateTime.now()
     }
 
-    fun prepareCancel() {
-        check(this.status == PaymentStatus.SUCCESS) {
-            "이미 완료된 결제만 취소 준비를 할 수 있습니다. (현재 상태: $status)"
+    fun prepareCancel(cancelAmount: Long? = null, cancelReason: String? = null): Long {
+        check(this.status == PaymentStatus.SUCCESS || this.status == PaymentStatus.PARTIAL_CANCELLED) {
+            "완료 또는 부분 취소된 결제만 취소 준비를 할 수 있습니다. (현재 상태: $status)"
         }
+        val targetAmount = cancelAmount ?: this.balanceAmount
+        if (targetAmount <= 0L || targetAmount > this.balanceAmount) {
+            throw InvalidCancelAmountException(requestedAmount = targetAmount, balanceAmount = this.balanceAmount)
+        }
+        this.pendingCancelAmount = targetAmount
+        this.lastCancelReason = cancelReason
         this.status = PaymentStatus.CANCELLING
         this.updatedAt = LocalDateTime.now()
+        return targetAmount
     }
 
-    fun completeCancel() {
+    fun completeCancel(): Long {
         check(this.status == PaymentStatus.CANCELLING) {
             "취소 중(CANCELLING) 상태의 결제만 취소 완료할 수 있습니다. (현재 상태: $status)"
         }
-        this.status = PaymentStatus.CANCELLED
+        val cancelledAmount = this.pendingCancelAmount ?: this.balanceAmount
+        this.balanceAmount -= cancelledAmount
+        this.pendingCancelAmount = null
+        this.status = if (this.balanceAmount == 0L) PaymentStatus.CANCELLED else PaymentStatus.PARTIAL_CANCELLED
         this.updatedAt = LocalDateTime.now()
+        return cancelledAmount
     }
 
     fun failCancel() {
         check(this.status == PaymentStatus.CANCELLING) {
             "취소 중(CANCELLING) 상태의 결제만 취소 실패(원복) 처리할 수 있습니다. (현재 상태: $status)"
         }
-        this.status = PaymentStatus.SUCCESS
+        this.pendingCancelAmount = null
+        this.status = if (this.balanceAmount < this.amount) PaymentStatus.PARTIAL_CANCELLED else PaymentStatus.SUCCESS
         this.updatedAt = LocalDateTime.now()
     }
 }

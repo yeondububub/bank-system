@@ -160,7 +160,9 @@ class PaymentTransactionService(
     fun prepareCancel(
         orderId: String,
         requesterId: Long? = null,
-        isAdmin: Boolean = false
+        isAdmin: Boolean = false,
+        cancelAmount: Long? = null,
+        cancelReason: String? = null
     ): Payment {
         val payment = paymentRepository.findByOrderIdWithLock(orderId)
             ?: throw PaymentNotFoundException(orderId)
@@ -168,7 +170,7 @@ class PaymentTransactionService(
         validatePaymentOwnership(payment.buyerId, requesterId, isAdmin)
 
         val beforeStatus = payment.status
-        payment.prepareCancel()
+        payment.prepareCancel(cancelAmount = cancelAmount, cancelReason = cancelReason)
 
         val savedPayment = paymentRepository.save(payment)
 
@@ -191,9 +193,9 @@ class PaymentTransactionService(
         val beforeStatus = payment.status
         val account = resolveAccountForRefundWithLock(payment)
 
-        // 1. 내부 DB 상태 변경 (CANCELLING -> CANCELLED) 및 결제 금액 환불
-        payment.completeCancel()
-        account.deposit(payment.amount)
+        // 1. 내부 DB 상태 변경 (CANCELLING -> PARTIAL_CANCELLED 또는 CANCELLED) 및 취소 금액 환불
+        val refundedAmount = payment.completeCancel()
+        account.deposit(refundedAmount)
 
         accountRepository.save(account)
         val savedPayment = paymentRepository.save(payment)
@@ -207,13 +209,14 @@ class PaymentTransactionService(
         )
 
         // 2. 계좌 거래 내역 기록 (REFUND)
+        val reasonSuffix = savedPayment.lastCancelReason?.takeIf { it.isNotBlank() }?.let { " - $it" } ?: ""
         accountTransactionRepository.save(
             AccountTransaction(
                 accountNumber = account.accountNumber,
                 type = TransactionType.REFUND,
-                amount = payment.amount,
+                amount = refundedAmount,
                 balanceAfter = account.balance,
-                memo = "결제 취소 환불 (${payment.orderId})"
+                memo = "결제 취소 환불 (${payment.orderId})$reasonSuffix"
             )
         )
 
@@ -223,7 +226,7 @@ class PaymentTransactionService(
                 paymentId = savedPayment.id!!,
                 orderId = savedPayment.orderId,
                 buyerId = savedPayment.buyerId,
-                amount = savedPayment.amount
+                amount = refundedAmount
             )
         )
 

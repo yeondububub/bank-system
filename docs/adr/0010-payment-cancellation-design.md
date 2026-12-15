@@ -14,9 +14,10 @@
 ## 2. 결정 사항 (Decision)
 기존 결제 승인 파이프라인과 동일한 동시성·멱등성·장애 격리 원칙을 적용하여 `PaymentFacade.cancelPayment` 및 `POST /api/v1/payments/{orderId}/cancel` API를 구축합니다.
 
-1. **2단계 취소 상태 머신 및 환불 규칙 캡슐화 (`module-domain`)**:
-   - `PaymentStatus.CANCELLING` 중간 상태를 도입하고 `Payment.prepareCancel()` (`SUCCESS → CANCELLING`), `Payment.completeCancel()` (`CANCELLING → CANCELLED`), `Payment.failCancel()` (`CANCELLING → SUCCESS`) 메서드로 상태 전이 불변식을 강제합니다.
-   - 환불은 결제 승인 시 영속화된 `payment.accountId` 계좌를 비관적 락으로 조회한 뒤 `Account.deposit(amount)`로 원복하고, `PaymentCanceledEvent` 도메인 이벤트를 발행합니다.
+1. **2단계 취소 상태 머신 및 부분 취소/환불 규칙 캡슐화 (`module-domain`)**:
+   - `PaymentStatus.CANCELLING`, `PaymentStatus.PARTIAL_CANCELLED` 상태를 도입하고 `balanceAmount`(잔여 취소 가능 금액) 및 `pendingCancelAmount`(진행 중 취소 금액)를 영속화합니다.
+   - `Payment.prepareCancel(cancelAmount, cancelReason)` (`SUCCESS`/`PARTIAL_CANCELLED → CANCELLING`), `Payment.completeCancel()` (`CANCELLING → PARTIAL_CANCELLED` 또는 `CANCELLED`), `Payment.failCancel()` (`CANCELLING →` 이전 상태 원복) 메서드로 다중 부분 취소 불변식을 강제합니다.
+   - 환불은 결제 승인 시 영속화된 `payment.accountId` 계좌를 비관적 락으로 조회한 뒤 `Account.deposit(refundedAmount)`로 정확한 취소 금액만 원복하고, `PaymentCanceledEvent` 도메인 이벤트를 발행합니다.
 2. **외부 PG 취소 연동 및 트랜잭션 분리 (`module-client`, `module-pg`, `module-api`)**:
    - `PaymentTransactionService`에서 `PgPort` 의존성을 제거하여 `@Transactional` 내부에서 외부 네트워크 I/O가 발생하지 않도록 구조적으로 차단합니다.
    - `PaymentFacade.cancelPayment`는 `@DistributedLock(prefix = "ORDER", key = "#orderId")` 보호 하에 **1단계(`prepareCancel` 짧은 TX) → 2단계(`pgPort.cancel` 트랜잭션 외부 호출) → 3단계(`completeCancel` 또는 `failCancel` 짧은 TX)** 순으로 실행합니다.

@@ -12,6 +12,7 @@ enum class ErrorCode(
     PAYMENT_NOT_FOUND(404, "PAYMENT_NOT_FOUND", "결제 정보를 찾을 수 없습니다."),
     PAYMENT_AMOUNT_MISMATCH(400, "PAYMENT_AMOUNT_MISMATCH", "결제 요청 금액이 주문 금액과 일치하지 않습니다."),
     PAYMENT_KEY_MISMATCH(400, "PAYMENT_KEY_MISMATCH", "결제 키(paymentKey)가 주문 정보와 일치하지 않습니다."),
+    INVALID_CANCEL_AMOUNT(400, "INVALID_CANCEL_AMOUNT", "취소 금액은 0보다 크고 잔여 취소 가능 금액 이하여야 합니다."),
     PG_APPROVAL_FAILED(500, "PG_APPROVAL_FAILED", "PG사 결제 승인 요청에 실패했습니다."),
     PG_CANCEL_FAILED(500, "PG_CANCEL_FAILED", "PG사 결제 취소 요청에 실패했습니다."),
     EXTERNAL_SERVER_ERROR(503, "EXTERNAL_SERVER_ERROR", "외부 서비스 연동 중 오류가 발생했습니다."),
