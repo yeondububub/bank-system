@@ -11,6 +11,9 @@ interface PgFeignClient {
     @PostMapping("/v1/payments")
     fun requestPayment(@RequestBody request: PgPaymentRequest): PgPaymentResponse
 
+    @PostMapping("/v1/payments/card")
+    fun requestCardPayment(@RequestBody request: PgCardPaymentRequest): PgCardPaymentResponse
+
     @PostMapping("/v1/payments/cancel")
     fun cancelPayment(@RequestBody request: PgCancelRequest): PgCancelResponse
 
@@ -32,6 +35,20 @@ data class PgPaymentRequest(
 data class PgPaymentResponse(
     val success: Boolean,
     val transactionId: String?
+)
+
+data class PgCardPaymentRequest(
+    val orderId: String,
+    val amount: Long,
+    val billingKey: String,
+    val installmentMonths: Int
+)
+
+data class PgCardPaymentResponse(
+    val success: Boolean,
+    val transactionId: String?,
+    val approvalNumber: String?,
+    val message: String?
 )
 
 data class PgCancelRequest(

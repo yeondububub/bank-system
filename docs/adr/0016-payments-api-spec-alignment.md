@@ -1,4 +1,4 @@
-# ADR-0016: 토스페이먼츠 스타일 결제 API 스펙 정렬 (`paymentKey`, `confirm`)
+# ADR-0016: 결제 API 스펙 정렬 (`paymentKey`, `confirm`)
 
 - **상태(Status)**: Accepted
 - **영향 범위**: `module-common`, `module-domain`, `module-infra`, `module-api`
@@ -12,7 +12,7 @@
 ---
 
 ## 2. 결정 사항 (Decision)
-기존 API(`POST /api/v1/payments/{orderId}/approve`)의 하위 호환성을 유지하면서 토스페이먼츠 표준 스펙을 도메인·영속성·API 계층에 통합합니다.
+기존 API(`POST /api/v1/payments/{orderId}/approve`)의 하위 호환성을 유지하면서 새로운 스펙을 도메인·영속성·API 계층에 통합합니다.
 
 1. **도메인 및 영속성 모델 확장 (`module-domain`, `module-infra`)**:
    - `PaymentMethod` 열거형(`ACCOUNT`, `CARD`)을 도입해 향후 결제 수단별 전략 분리의 기반을 마련합니다.
@@ -28,7 +28,7 @@
 
 ## 3. 결과 및 영향 (Consequences)
 - **장점**:
-  - 프론트엔드 SDK(Phase D)에서 `requestPayment()` → `successUrl?paymentKey=...&orderId=...&amount=...` → `POST /api/v1/payments/confirm`으로 이어지는 토스페이먼츠 표준 흐름을 그대로 구현할 수 있습니다.
+  - 프론트엔드 SDK(Phase D)에서 `requestPayment()` → `successUrl?paymentKey=...&orderId=...&amount=...` → `POST /api/v1/payments/confirm`으로 이어지는 흐름을 구현할 수 있습니다.
   - 클라이언트 쿼리 파라미터 조작으로 결제 금액을 낮추는 위변조 공격을 계좌 출금 전에 원천 차단합니다.
 - **단점 및 고려사항**:
   - 기존 DB 스키마(`payments` 테이블)에 `NOT NULL` 컬럼(`payment_key`, `order_name`, `method`)이 추가되므로, 기존 데이터가 존재하는 환경에서는 마이그레이션 스크립트(Flyway/Liquibase)로 기본값을 채운 뒤 제약조건을 적용해야 합니다.

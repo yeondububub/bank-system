@@ -275,3 +275,72 @@ Idempotency-Key: idem-partial-cancel-2-{{$uuid}}
 {
   "cancelReason": "잔여 전액 취소"
 }
+
+// [시나리오 6] 카드 등록 후 3개월 할부 카드 결제 -> confirm -> 부분 취소
+
+### 6-1. 테스트용 카드 등록
+POST http://localhost:8080/api/v1/cards
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "cardNumber": "4111-2222-3333-4444",
+  "cardCompany": "신한카드",
+  "cardType": "CREDIT",
+  "expiryYear": 2030,
+  "expiryMonth": 12,
+  "creditLimit": 3000000
+}
+
+> {%
+    if (response.status === 201 && response.body.id) {
+        client.global.set("testCardId", String(response.body.id));
+    }
+    var rand = Math.random().toString(36).substring(2, 10);
+    client.global.set("cardOrderId", "ORD-card-" + rand);
+%}
+
+### 6-2. 카드 결제 생성 (3개월 할부)
+POST http://localhost:8080/api/v1/payments
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+Idempotency-Key: idem-card-create-{{$uuid}}
+
+{
+  "orderId": "{{cardOrderId}}",
+  "buyerId": {{userId}},
+  "amount": 120000,
+  "orderName": "노이즈 캔슬링 헤드폰",
+  "method": "CARD",
+  "cardId": {{testCardId}},
+  "installmentMonths": 3
+}
+
+> {%
+    if (response.status === 201 && response.body.paymentKey) {
+        client.global.set("cardPaymentKey", response.body.paymentKey);
+    }
+%}
+
+### 6-3. 카드 결제 승인 확정 (POST /api/v1/payments/confirm)
+POST http://localhost:8080/api/v1/payments/confirm
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+Idempotency-Key: idem-card-confirm-{{$uuid}}
+
+{
+  "paymentKey": "{{cardPaymentKey}}",
+  "orderId": "{{cardOrderId}}",
+  "amount": 120000
+}
+
+### 6-4. 카드 결제 부분 취소 (40,000원 한도 복원)
+POST http://localhost:8080/api/v1/payments/{{cardOrderId}}/cancel
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+Idempotency-Key: idem-card-cancel-{{$uuid}}
+
+{
+  "cancelAmount": 40000,
+  "cancelReason": "액세서리 부분 반품"
+}

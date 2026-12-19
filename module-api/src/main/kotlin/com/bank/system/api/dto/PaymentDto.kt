@@ -5,6 +5,7 @@ import com.bank.system.domain.payment.PaymentMethod
 import com.bank.system.domain.payment.PaymentStatus
 import com.fasterxml.jackson.databind.annotation.JsonSerialize
 import com.fasterxml.jackson.databind.ser.std.ToStringSerializer
+import jakarta.validation.constraints.Max
 import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.NotBlank
 import java.time.LocalDateTime
@@ -23,7 +24,13 @@ data class PaymentRequest(
 
     val method: PaymentMethod = PaymentMethod.ACCOUNT,
 
-    val fromAccountId: Long? = null
+    val fromAccountId: Long? = null,
+
+    val cardId: Long? = null,
+
+    @field:Min(value = 0, message = "할부 개월 수는 0 이상이어야 합니다.")
+    @field:Max(value = 12, message = "할부 개월 수는 최대 12개월까지 가능합니다.")
+    val installmentMonths: Int = 0
 )
 
 data class PaymentConfirmRequest(
@@ -49,6 +56,10 @@ data class PaymentResponse(
     val orderId: String,
     val orderName: String,
     val method: PaymentMethod,
+    @JsonSerialize(using = ToStringSerializer::class)
+    val cardId: Long?,
+    val installmentMonths: Int,
+    val pgApprovalNumber: String?,
     val amount: Long,
     val balanceAmount: Long,
     val status: PaymentStatus,
@@ -63,6 +74,9 @@ data class PaymentResponse(
                 orderId = payment.orderId,
                 orderName = payment.orderName,
                 method = payment.method,
+                cardId = payment.cardId,
+                installmentMonths = payment.installmentMonths,
+                pgApprovalNumber = payment.pgApprovalNumber,
                 amount = payment.amount,
                 balanceAmount = payment.balanceAmount,
                 status = payment.status,

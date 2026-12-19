@@ -13,9 +13,12 @@ class Payment(
     val amount: Long,
     var status: PaymentStatus = PaymentStatus.PENDING,
     var accountId: Long? = null,
+    var cardId: Long? = null,
     val paymentKey: String = generatePaymentKey(),
     val orderName: String = "일반 결제",
     val method: PaymentMethod = PaymentMethod.ACCOUNT,
+    val installmentMonths: Int = 0,
+    var pgApprovalNumber: String? = null,
     var balanceAmount: Long = amount,
     var pendingCancelAmount: Long? = null,
     var lastCancelReason: String? = null,
@@ -31,6 +34,7 @@ class Payment(
 
     init {
         require(amount > 0) { "결재 금액은 0보다 커야 합니다. (요청 금액: $amount)" }
+        require(installmentMonths in 0..12) { "할부 개월 수는 0(일시불)에서 12개월 사이여야 합니다. (요청: $installmentMonths)" }
     }
 
     fun verifyConfirmRequest(paymentKey: String, amount: Long) {
@@ -42,23 +46,29 @@ class Payment(
         }
     }
 
-    fun prepareApproval(accountId: Long? = null) {
+    fun prepareApproval(accountId: Long? = null, cardId: Long? = null) {
         check(this.status == PaymentStatus.PENDING) {
             "대기(PENDING) 상태의 결제만 승인 준비를 할 수 있습니다. (현재 상태: $status)"
         }
         if (accountId != null) {
             this.accountId = accountId
         }
+        if (cardId != null) {
+            this.cardId = cardId
+        }
         this.status = PaymentStatus.APPROVING
         this.updatedAt = LocalDateTime.now()
     }
 
-    fun approve() {
+    fun approve(pgApprovalNumber: String? = null) {
         check(this.status == PaymentStatus.APPROVING) {
             "승인 중(APPROVING) 상태의 결제만 승인 완료할 수 있습니다. (현재 상태: $status)"
         }
         val now = LocalDateTime.now()
         this.status = PaymentStatus.SUCCESS
+        if (pgApprovalNumber != null) {
+            this.pgApprovalNumber = pgApprovalNumber
+        }
         this.approvedAt = now
         this.updatedAt = now
     }

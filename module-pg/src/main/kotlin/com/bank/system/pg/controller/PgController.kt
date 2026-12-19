@@ -37,6 +37,38 @@ class PgController {
         )
     }
 
+    @PostMapping("/card")
+    fun payCard(@RequestBody request: PgCardPaymentRequestDto): PgCardPaymentResponseDto {
+        log.info(
+            "[MOCK PG] 카드 결제 승인 요청 수신 (orderId: {}, amount: {}, billingKey: {}, installmentMonths: {})",
+            request.orderId, request.amount, request.billingKey, request.installmentMonths
+        )
+
+        if (!request.billingKey.startsWith("bill_") || request.installmentMonths !in 0..12) {
+            return PgCardPaymentResponseDto(
+                success = false,
+                transactionId = null,
+                approvalNumber = null,
+                message = "INVALID_CARD_REQUEST"
+            )
+        }
+
+        val transactionId = "PG-CARD-" + UUID.randomUUID().toString().substring(0, 8).uppercase()
+        val approvalNumber = (10000000..99999999).random().toString()
+        paymentStore[request.orderId] = PgTransactionRecord(
+            transactionId = transactionId,
+            status = "SUCCESS",
+            remainingAmount = request.amount
+        )
+
+        return PgCardPaymentResponseDto(
+            success = true,
+            transactionId = transactionId,
+            approvalNumber = approvalNumber,
+            message = "APPROVED"
+        )
+    }
+
     @GetMapping("/{orderId}")
     fun queryStatus(@PathVariable orderId: String): PgQueryResponseDto {
         log.info("[MOCK PG] 결제 상태 조회 요청 수신 (orderId: {})", orderId)
@@ -90,6 +122,20 @@ data class PgPaymentRequestDto(
 data class PgPaymentResponseDto(
     val success: Boolean,
     val transactionId: String?
+)
+
+data class PgCardPaymentRequestDto(
+    val orderId: String,
+    val amount: Long,
+    val billingKey: String,
+    val installmentMonths: Int
+)
+
+data class PgCardPaymentResponseDto(
+    val success: Boolean,
+    val transactionId: String?,
+    val approvalNumber: String?,
+    val message: String?
 )
 
 data class PgCancelRequestDto(

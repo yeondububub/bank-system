@@ -78,6 +78,7 @@ bank-system/
 | ADR-0015 | [JWT 인증, BCrypt 해싱 및 인터셉터 기반 인가 아키텍처](docs/adr/0015-jwt-authentication-and-authorization.md) | Accepted |
 | ADR-0016 | [토스페이먼츠 스타일 결제 API 스펙 정렬 (`paymentKey`, `confirm`)](docs/adr/0016-toss-payments-api-spec-alignment.md) | Accepted |
 | ADR-0017 | [카드 도메인 구축 및 민감정보 마스킹 설계](docs/adr/0017-card-domain-and-masking-design.md) | Accepted |
+| ADR-0018 | [결제 수단 전략 패턴(ACCOUNT/CARD) 및 카드 결제 PG 연동 설계](docs/adr/0018-payment-method-strategy-and-card-payment.md) | Accepted |
 
 
 ---

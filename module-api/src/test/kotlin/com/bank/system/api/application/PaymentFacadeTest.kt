@@ -2,7 +2,9 @@ package com.bank.system.api.application
 
 import com.bank.system.domain.exception.PgCancelException
 import com.bank.system.domain.payment.Payment
+import com.bank.system.domain.payment.PaymentMethod
 import com.bank.system.domain.payment.PaymentStatus
+import com.bank.system.domain.payment.PgCardPayResult
 import com.bank.system.domain.payment.PgPort
 import io.mockk.every
 import io.mockk.mockk
@@ -117,5 +119,51 @@ class PaymentFacadeTest {
 
         verify(exactly = 1) { paymentTransactionService.failCancel(orderId) }
         verify(exactly = 0) { paymentTransactionService.completeCancel(any()) }
+    }
+
+    @Test
+    @DisplayName("카드 결제 승인(confirm) 시 billingKey와 할부 개월로 pgPort.payCard를 호출하고 승인번호를 저장한다")
+    fun confirmCardPaymentCallsPgPayCardAndStoresApprovalNumber() {
+        val orderId = "ORD-CARD-FACADE-001"
+        val paymentKey = "pay_card_001"
+        val approving = Payment(
+            id = 10L,
+            orderId = orderId,
+            buyerId = 1004L,
+            amount = 120_000L,
+            paymentKey = paymentKey,
+            method = PaymentMethod.CARD,
+            cardId = 500L,
+            installmentMonths = 3,
+            status = PaymentStatus.APPROVING
+        )
+        val approved = Payment(
+            id = 10L,
+            orderId = orderId,
+            buyerId = 1004L,
+            amount = 120_000L,
+            paymentKey = paymentKey,
+            method = PaymentMethod.CARD,
+            cardId = 500L,
+            installmentMonths = 3,
+            pgApprovalNumber = "12345678",
+            status = PaymentStatus.SUCCESS
+        )
+
+        every {
+            paymentTransactionService.prepareApproval(orderId, 1004L, false, paymentKey, 120_000L)
+        } returns approving
+        every { paymentTransactionService.getCardBillingKey(500L) } returns "bill_test_key"
+        every {
+            pgPort.payCard(orderId, 120_000L, "bill_test_key", 3)
+        } returns PgCardPayResult(success = true, transactionId = "PG-CARD-1", approvalNumber = "12345678")
+        every { paymentTransactionService.completeApproval(orderId, "12345678") } returns approved
+
+        val result = paymentFacade.confirmPayment(paymentKey, orderId, 120_000L, 1004L, false)
+
+        assertEquals(PaymentStatus.SUCCESS, result.status)
+        assertEquals("12345678", result.pgApprovalNumber)
+        verify(exactly = 1) { pgPort.payCard(orderId, 120_000L, "bill_test_key", 3) }
+        verify(exactly = 0) { pgPort.pay(any(), any()) }
     }
 }

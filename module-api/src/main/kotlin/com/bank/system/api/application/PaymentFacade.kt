@@ -63,17 +63,34 @@ class PaymentFacade(
         )
 
         // 2단계: 외부 PG사 결제 승인 요청 (트랜잭션 밖에서 실행)
+        var pgApprovalNumber: String? = null
         val isSuccess = try {
-            pgPort.pay(orderId, payment.amount)
+            when (payment.method) {
+                PaymentMethod.CARD -> {
+                    val cardId = requireNotNull(payment.cardId) { "카드 결제에 카드 ID가 누락되었습니다." }
+                    val billingKey = paymentTransactionService.getCardBillingKey(cardId)
+                    val cardResult = pgPort.payCard(
+                        orderId = orderId,
+                        amount = payment.amount,
+                        billingKey = billingKey,
+                        installmentMonths = payment.installmentMonths
+                    )
+                    pgApprovalNumber = cardResult.approvalNumber
+                    cardResult.success
+                }
+                PaymentMethod.ACCOUNT -> {
+                    pgPort.pay(orderId, payment.amount)
+                }
+            }
         } catch (e: Exception) {
-            // PG사 호출 에러 시 보상 트랜잭션 수행 (환불 및 FAILED 변경)
+            // PG사 호출 에러 시 보상 트랜잭션 수행 (환불/한도 복원 및 FAILED 변경)
             paymentTransactionService.failApproval(orderId)
             throw PgApprovalException()
         }
 
         // 3단계: 최종 결과 반영 (성공 시 SUCCESS, 실패 시 보상 트랜잭션)
         return if (isSuccess) {
-            paymentTransactionService.completeApproval(orderId)
+            paymentTransactionService.completeApproval(orderId, pgApprovalNumber)
         } else {
             paymentTransactionService.failApproval(orderId)
             throw PgApprovalException()
@@ -99,9 +116,19 @@ class PaymentFacade(
         buyerId: Long,
         amount: Long,
         orderName: String = "일반 결제",
-        method: PaymentMethod = PaymentMethod.ACCOUNT
+        method: PaymentMethod = PaymentMethod.ACCOUNT,
+        cardId: Long? = null,
+        installmentMonths: Int = 0
     ): Payment {
-        return paymentTransactionService.requestPayment(orderId, buyerId, amount, orderName, method)
+        return paymentTransactionService.requestPayment(
+            orderId = orderId,
+            buyerId = buyerId,
+            amount = amount,
+            orderName = orderName,
+            method = method,
+            cardId = cardId,
+            installmentMonths = installmentMonths
+        )
     }
 
     fun getPaymentByKey(paymentKey: String, requesterId: Long, isAdmin: Boolean): Payment {

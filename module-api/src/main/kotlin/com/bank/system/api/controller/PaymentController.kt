@@ -40,7 +40,9 @@ class PaymentController(
             buyerId = request.buyerId,
             amount = request.amount,
             orderName = request.orderName,
-            method = request.method
+            method = request.method,
+            cardId = request.cardId,
+            installmentMonths = request.installmentMonths
         )
         return ResponseEntity
             .status(HttpStatus.CREATED)

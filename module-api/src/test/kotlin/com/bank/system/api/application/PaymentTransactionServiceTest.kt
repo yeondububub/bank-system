@@ -1,15 +1,21 @@
 package com.bank.system.api.application
 
+import com.bank.system.api.application.strategy.AccountPaymentProcessor
+import com.bank.system.api.application.strategy.CardPaymentProcessor
+import com.bank.system.common.exception.BusinessException
+import com.bank.system.common.exception.ErrorCode
 import com.bank.system.common.util.SnowflakeIdGenerator
 import com.bank.system.domain.account.Account
 import com.bank.system.domain.account.AccountRepository
 import com.bank.system.domain.account.AccountStatus
 import com.bank.system.domain.account.AccountTransactionRepository
+import com.bank.system.domain.card.Card
+import com.bank.system.domain.card.CardRepository
 import com.bank.system.domain.exception.PaymentAmountMismatchException
 import com.bank.system.domain.payment.Payment
 import com.bank.system.domain.payment.PaymentHistoryRepository
+import com.bank.system.domain.payment.PaymentMethod
 import com.bank.system.domain.payment.PaymentRepository
-import com.bank.system.domain.payment.PaymentService
 import com.bank.system.domain.payment.PaymentStatus
 import io.mockk.every
 import io.mockk.mockk
@@ -22,20 +28,22 @@ import org.springframework.context.ApplicationEventPublisher
 
 class PaymentTransactionServiceTest {
 
-    private val paymentService = mockk<PaymentService>(relaxed = true)
     private val paymentRepository = mockk<PaymentRepository>(relaxed = true)
     private val paymentHistoryRepository = mockk<PaymentHistoryRepository>(relaxed = true)
     private val accountRepository = mockk<AccountRepository>(relaxed = true)
     private val accountTransactionRepository = mockk<AccountTransactionRepository>(relaxed = true)
+    private val cardRepository = mockk<CardRepository>(relaxed = true)
     private val eventPublisher = mockk<ApplicationEventPublisher>(relaxed = true)
     private val snowflakeIdGenerator = mockk<SnowflakeIdGenerator>(relaxed = true)
 
+    private val accountProcessor = AccountPaymentProcessor(accountRepository, accountTransactionRepository)
+    private val cardProcessor = CardPaymentProcessor(cardRepository)
+
     private val service = PaymentTransactionService(
-        paymentService = paymentService,
         paymentRepository = paymentRepository,
         paymentHistoryRepository = paymentHistoryRepository,
-        accountRepository = accountRepository,
-        accountTransactionRepository = accountTransactionRepository,
+        cardRepository = cardRepository,
+        processors = listOf(accountProcessor, cardProcessor),
         eventPublisher = eventPublisher,
         snowflakeIdGenerator = snowflakeIdGenerator
     )
@@ -185,5 +193,86 @@ class PaymentTransactionServiceTest {
         assertEquals(PaymentStatus.PARTIAL_CANCELLED, completed.status)
         assertEquals(30000L, completed.balanceAmount)
         assertEquals(70000L, originalAccount.balance)
+    }
+
+    @Test
+    @DisplayName("카드 결제 승인 준비 시 카드 한도를 선점하고 부분 취소 시 취소 금액만큼만 카드 한도를 복원한다")
+    fun cardPaymentReserveAndPartialCancelRestoreLimit() {
+        val orderId = "ORD-CARD-001"
+        val card = Card(
+            id = 500L,
+            ownerId = 1004L,
+            cardCompany = "신한카드",
+            maskedCardNumber = "1234-****-****-5678",
+            expiryYear = 2030,
+            expiryMonth = 12,
+            creditLimit = 1_000_000L,
+            usedAmount = 100_000L
+        )
+        val payment = Payment(
+            id = 7L,
+            orderId = orderId,
+            buyerId = 1004L,
+            amount = 200_000L,
+            method = PaymentMethod.CARD,
+            cardId = 500L,
+            installmentMonths = 3,
+            status = PaymentStatus.PENDING
+        )
+
+        every { paymentRepository.findByOrderIdWithLock(orderId) } returns payment
+        every { cardRepository.findByIdWithLock(500L) } returns card
+        every { paymentRepository.save(any()) } answers { firstArg() }
+
+        // 1. 승인 준비 -> 카드 사용 금액 100,000 + 200,000 = 300,000
+        val prepared = service.prepareApproval(orderId, requesterId = 1004L, isAdmin = false)
+        assertEquals(PaymentStatus.APPROVING, prepared.status)
+        assertEquals(300_000L, card.usedAmount)
+
+        // 2. 승인 완료 (PG 승인번호 기록)
+        val approved = service.completeApproval(orderId, pgApprovalNumber = "88776655")
+        assertEquals(PaymentStatus.SUCCESS, approved.status)
+        assertEquals("88776655", approved.pgApprovalNumber)
+
+        // 3. 부분 취소 50,000 -> 카드 사용 금액 300,000 - 50,000 = 250,000
+        service.prepareCancel(orderId, requesterId = 1004L, isAdmin = false, cancelAmount = 50_000L)
+        val partialCancelled = service.completeCancel(orderId)
+        assertEquals(PaymentStatus.PARTIAL_CANCELLED, partialCancelled.status)
+        assertEquals(150_000L, partialCancelled.balanceAmount)
+        assertEquals(250_000L, card.usedAmount)
+        verify(exactly = 0) { accountRepository.findByIdWithLock(any()) }
+    }
+
+    @Test
+    @DisplayName("타인의 카드로 카드 결제를 시도하면 ACCESS_DENIED 예외가 발생한다")
+    fun cardPaymentWithOtherUsersCardThrowsAccessDenied() {
+        val orderId = "ORD-CARD-BOLA"
+        val otherCard = Card(
+            id = 999L,
+            ownerId = 2000L,
+            cardCompany = "현대카드",
+            maskedCardNumber = "5555-****-****-1111",
+            expiryYear = 2030,
+            expiryMonth = 12,
+            creditLimit = 1_000_000L
+        )
+        val payment = Payment(
+            id = 8L,
+            orderId = orderId,
+            buyerId = 1004L,
+            amount = 50_000L,
+            method = PaymentMethod.CARD,
+            cardId = 999L,
+            status = PaymentStatus.PENDING
+        )
+
+        every { paymentRepository.findByOrderIdWithLock(orderId) } returns payment
+        every { cardRepository.findByIdWithLock(999L) } returns otherCard
+
+        val ex = assertThrows<BusinessException> {
+            service.prepareApproval(orderId, requesterId = 1004L, isAdmin = false)
+        }
+        assertEquals(ErrorCode.ACCESS_DENIED, ex.errorCode)
+        assertEquals(0L, otherCard.usedAmount)
     }
 }

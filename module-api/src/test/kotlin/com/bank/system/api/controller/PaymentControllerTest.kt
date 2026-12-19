@@ -96,7 +96,9 @@ class PaymentControllerTest @Autowired constructor(
                 request.buyerId,
                 request.amount,
                 request.orderName,
-                request.method
+                request.method,
+                request.cardId,
+                request.installmentMonths
             )
         } returns expectedPayment
 
@@ -134,7 +136,7 @@ class PaymentControllerTest @Autowired constructor(
             jsonPath("$.code") { value("ACCESS_DENIED") }
         }
 
-        verify(exactly = 0) { paymentFacade.createPayment(any(), any(), any(), any(), any()) }
+        verify(exactly = 0) { paymentFacade.createPayment(any(), any(), any(), any(), any(), any(), any()) }
     }
 
     @Test
@@ -361,6 +363,55 @@ class PaymentControllerTest @Autowired constructor(
             jsonPath("$.paymentKey") { value(paymentKey) }
             jsonPath("$.orderId") { value("ORD-LOOKUP-001") }
             jsonPath("$.orderName") { value("커피 원두 1kg") }
+        }
+    }
+
+    @Test
+    @DisplayName("카드 결제 생성 요청 시 cardId와 installmentMonths가 반영되어 201 Created를 반환한다")
+    fun createCardPaymentSuccess() {
+        val request = PaymentRequest(
+            orderId = "ORD-CARD-CTRL-001",
+            buyerId = 1004L,
+            amount = 120000L,
+            orderName = "무선 이어폰",
+            method = PaymentMethod.CARD,
+            cardId = 500L,
+            installmentMonths = 3
+        )
+        val expectedPayment = Payment(
+            id = 20L,
+            orderId = request.orderId,
+            buyerId = request.buyerId,
+            amount = request.amount,
+            paymentKey = "pay_card_ctrl_001",
+            orderName = request.orderName,
+            method = PaymentMethod.CARD,
+            cardId = 500L,
+            installmentMonths = 3,
+            status = PaymentStatus.PENDING
+        )
+
+        every {
+            paymentFacade.createPayment(
+                request.orderId,
+                request.buyerId,
+                request.amount,
+                request.orderName,
+                PaymentMethod.CARD,
+                500L,
+                3
+            )
+        } returns expectedPayment
+
+        mockMvc.post("/api/v1/payments") {
+            header("Authorization", "Bearer $validToken")
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(request)
+        }.andExpect {
+            status { isCreated() }
+            jsonPath("$.method") { value("CARD") }
+            jsonPath("$.cardId") { value("500") }
+            jsonPath("$.installmentMonths") { value(3) }
         }
     }
 }

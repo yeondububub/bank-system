@@ -57,6 +57,15 @@ class PaymentJpaEntity(
     @Column(nullable = true)
     var accountId: Long? = null,
 
+    @Column(name = "card_id", nullable = true)
+    var cardId: Long? = null,
+
+    @Column(name = "installment_months", nullable = false)
+    val installmentMonths: Int = 0,
+
+    @Column(name = "pg_approval_number", nullable = true, length = 32)
+    var pgApprovalNumber: String? = null,
+
     @Column(name = "approved_at", nullable = true)
     var approvedAt: LocalDateTime? = null,
 
